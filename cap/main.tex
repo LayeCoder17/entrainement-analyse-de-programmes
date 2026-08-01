@@ -1,0 +1,459 @@
+% ============================================================
+%  LE CAP — Programme d'entraînement sur trois mois
+%  Fondations de l'informatique par la construction :
+%  machine virtuelle, compilateur, analyse de programmes
+%  Version 1.0 — Août 2026
+%  Compilation : ~/.local/bin/tectonic main.tex
+%  Design system : WOMMAT — blanc, accent orange, texte noir
+% ============================================================
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Encodage et langue ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[default]{sourcesanspro}
+\usepackage[french]{babel}
+\frenchsetup{StandardLists=true}
+
+% ---------- Mise en page ----------
+\usepackage[a4paper,margin=2.4cm,headheight=16pt,footskip=1.2cm]{geometry}
+\usepackage{setspace}
+\setstretch{1.12}
+\usepackage{microtype}
+\usepackage{lastpage}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+
+% ---------- Tableaux et couleurs ----------
+\usepackage[table]{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{caption}
+\captionsetup{font=small,labelfont={bf,color=accentdark}}
+\usepackage{tikz}
+\usetikzlibrary{calc}
+
+% ---------- Divers ----------
+\usepackage{amssymb}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\usepackage{graphicx}
+\usepackage{xurl}
+\usepackage[colorlinks=true,linkcolor=black,urlcolor=accentdark,citecolor=accentdark,
+  pdftitle={Le cap - entrainement trois mois},pdfauthor={Abdoulaye Diallo}]{hyperref}
+
+% ============================================================
+%  DESIGN SYSTEM — blanc / orange / noir (WOMMAT)
+% ============================================================
+\definecolor{paper}{RGB}{255,255,255}
+\definecolor{accent}{RGB}{255,106,0}
+\definecolor{accentdark}{RGB}{234,88,12}
+\definecolor{ink}{RGB}{0,0,0}
+\definecolor{tabhead}{RGB}{255,235,220}
+\definecolor{tabline}{RGB}{255,166,100}
+\definecolor{boxbg}{RGB}{255,243,232}
+
+\pagecolor{paper}
+\color{ink}
+
+% ---------- Tableaux ----------
+\usepackage{etoolbox}
+\renewcommand{\arraystretch}{1.38}
+\setlength{\aboverulesep}{0pt}
+\setlength{\belowrulesep}{0pt}
+\setlength{\heavyrulewidth}{1.1pt}
+\setlength{\lightrulewidth}{0.5pt}
+\arrayrulecolor{tabline}
+\setlength{\LTpre}{10pt}\setlength{\LTpost}{10pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\tabularxcolumn}[1]{>{\raggedright\arraybackslash}p{#1}}
+\AtBeginEnvironment{longtable}{\small}
+\AtBeginEnvironment{tabularx}{\small}
+
+% ---------- Style des titres ----------
+\titleformat{\section}
+  {\LARGE\bfseries\color{ink}}
+  {\tikz[baseline=(n.base)]\node[fill=accent,text=paper,inner sep=5pt,
+    minimum width=1.15em](n){\thesection};}
+  {0.65em}{}
+  [\vspace{2pt}{\color{accent}\titlerule[1.6pt]}]
+\titlespacing*{\section}{0pt}{18pt}{10pt}
+\titleformat{\subsection}
+  {\large\bfseries\color{ink}}
+  {{\color{accent}\thesubsection}}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{12pt}{6pt}
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\color{ink}}
+  {{\color{accent}\thesubsubsection}}{0.6em}{}
+
+% ---------- En-têtes / pieds de page ----------
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\scshape\color{ink} le cap --- entraînement trois mois}
+\rhead{\small\color{accentdark}\bfseries v1.0}
+\cfoot{\small\color{ink} \thepage\ \textcolor{accent}{/}\ \pageref*{LastPage}}
+\renewcommand{\headrule}{{\color{accent}\hrule width\headwidth height 1pt}}
+
+\interfootnotelinepenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\clubpenalty=10000
+
+\usepackage{needspace}
+\let\capsection\section
+\renewcommand{\section}{\Needspace*{12\baselineskip}\capsection}
+\let\capsubsection\subsection
+\renewcommand{\subsection}{\Needspace*{9\baselineskip}\capsubsection}
+
+% ---------- Commandes utilitaires ----------
+% Encadré : fond pêche, filet orange à gauche (WOMMAT)
+\newsavebox{\encadresavebox}
+\setlength{\fboxsep}{12pt}
+\newenvironment{encadre}
+  {\begin{lrbox}{\encadresavebox}\begin{minipage}{\dimexpr\textwidth-2\fboxsep-4pt\relax}}
+  {\end{minipage}\end{lrbox}\par\medskip\noindent
+   {\setlength{\fboxrule}{0pt}%
+    \begin{tikzpicture}
+      \node[fill=boxbg,inner sep=\fboxsep,anchor=west] (b) {\usebox{\encadresavebox}};
+      \fill[accent] (b.north west) rectangle ([xshift=4pt]b.south west);
+    \end{tikzpicture}}\par\medskip}
+% Case à cocher d'objectif
+\newcommand{\obj}{\textcolor{accentdark}{$\square$}\ }
+% Chemin de fichier
+\newcommand{\chemin}[1]{\texttt{\small #1}}
+
+\begin{document}
+
+% ============================================================
+%  PAGE DE GARDE
+% ============================================================
+\begin{titlepage}
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[accent] (current page.north west) rectangle
+      ([yshift=-0.45cm]current page.north east);
+    \fill[accent] ([yshift=2.6cm]current page.south west) rectangle
+      ([yshift=2.45cm]current page.south east);
+    \fill[ink] (current page.south west) rectangle
+      ([yshift=2.45cm]current page.south east);
+    \node[text=paper,anchor=center] at ([yshift=1.55cm]current page.south) {%
+      \begin{minipage}{0.96\paperwidth}\centering
+        {\small\bfseries ABDOULAYE DIALLO}\\[3pt]
+        {\footnotesize construire la couche d'en dessous
+        \,\textcolor{accent}{$\bullet$}\, se faire corriger par des tests
+        \,\textcolor{accent}{$\bullet$}\, mesurer}
+      \end{minipage}};
+  \end{tikzpicture}
+
+  \vspace*{1.8cm}
+  \noindent{\color{accentdark}\scshape\large programme d'entraînement
+  \textcolor{accent}{---} fondations de l'informatique}\\[0.15cm]
+  \noindent{\color{accent}\rule{3.2cm}{2.5pt}}
+
+  \vspace{1.6cm}
+  \noindent{\fontsize{58}{62}\selectfont\bfseries\color{ink} LE CAP}
+
+  \vspace{0.7cm}
+  \noindent{\LARGE\color{ink} Machine virtuelle, compilateur,\\[4pt]
+  analyse de programmes ---\\[4pt]
+  trois mois pour bâtir le socle}
+
+  \vspace{1.1cm}
+  \noindent\begin{minipage}{0.86\textwidth}
+    \itshape\large\color{ink}
+    \og\,Ce que je ne peux pas créer, je ne le comprends pas.\,\fg\\
+    {\normalsize --- Richard Feynman}
+  \end{minipage}
+
+  \vfill
+  \noindent\begin{tabular}{@{}l@{\hspace{1.4cm}}l@{}}
+    {\color{accentdark}\bfseries VERSION} & 1.0 \\[2pt]
+    {\color{accentdark}\bfseries PÉRIODE} & 1\up{er} août $\rightarrow$ 31 octobre 2026 \\[2pt]
+    {\color{accentdark}\bfseries RYTHME} & 3\,h par jour, 6 jours sur 7 \\[2pt]
+    {\color{accentdark}\bfseries CORRECTEUR} & Les tests et le banc OWASP --- jamais une impression \\[2pt]
+    {\color{accentdark}\bfseries RÉVISION} & Le 31 de chaque mois, objectifs en main \\
+  \end{tabular}
+  \vspace{2.6cm}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+\hypersetup{linkcolor=accentdark}
+
+% ============================================================
+\section{Le cap}
+% ============================================================
+
+\begin{encadre}
+\textbf{Le 31 octobre 2026}, tu as construit une \textbf{machine virtuelle},
+son \textbf{compilateur}, puis un \textbf{moteur d'analyse statique de
+teinte} --- et ce moteur est \textbf{mesuré sur le banc OWASP} (2\,740 cas),
+chiffres à l'appui, prêt à corroborer Semgrep dans ta propre plateforme.
+\end{encadre}
+
+Un développeur qui a fait cela n'est plus un intégrateur : il comprend la
+couche d'en dessous et il l'a prouvé. C'est la fondation du niveau mondial
+--- pas le niveau mondial lui-même : cela, c'est deux à trois ans de ce
+régime. Trois mois donnent \textbf{un pilier entier en profondeur} et la
+méthode pour conquérir les autres (systèmes, réseau, bases de données ---
+qui viendront après, avec la même méthode).
+
+% ============================================================
+\section{Ce que ces trois mois t'apprennent}
+% ============================================================
+
+\subsection{Mois 1 --- comment un programme s'exécute, vraiment}
+
+Aujourd'hui une \emph{traceback} se lit comme un message d'erreur. Après ce
+mois, elle se lit comme l'état d'une machine que tu as toi-même construite :
+une pile d'appels, des frames, un pointeur d'instruction.
+
+\begin{tabularx}{\textwidth}{L{4.6cm}X}
+  \toprule\rowcolor{tabhead}
+  \textbf{Compétence} & \textbf{Ce que tu sauras faire} \\
+  \midrule
+  Modèle d'exécution & Expliquer fetch--décode--exécute, la pile, les
+    frames, la récursion et son coût --- tu construiras le
+    \emph{stack overflow} de tes mains. \\
+  Structures de données en situation & Pile (LIFO), dictionnaires, arbres
+    (l'AST), graphes (les sauts) --- utilisés parce qu'indispensables,
+    pas récités. \\
+  Chaîne d'un langage & Tokenizer $\rightarrow$ parser $\rightarrow$ AST
+    $\rightarrow$ génération de code. La \og magie \fg{} des langages
+    disparaît ; \texttt{dis} de CPython devient lisible. \\
+  Effet durable & Tous les langages deviennent le même objet vu de
+    dessous : le prochain s'apprend deux fois plus vite. \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Mois 2 --- le programme comme donnée : l'analyse statique}
+
+C'est ici que tu quittes la masse. Raisonner sur un programme \textbf{sans
+l'exécuter} : la compétence de quelques milliers de personnes au monde,
+et ta spécialité choisie.
+
+\begin{tabularx}{\textwidth}{L{4.6cm}X}
+  \toprule\rowcolor{tabhead}
+  \textbf{Compétence} & \textbf{Ce que tu sauras faire} \\
+  \midrule
+  Graphe de flot de contrôle & Découper un programme en blocs et en
+    arêtes ; comprendre pourquoi l'analyse linéaire ment dès la
+    première boucle. \\
+  Analyse de flot de données & Liste de travail, \textbf{point fixe},
+    sur-approximation --- le compromis fondamental (rater ou trop
+    signaler) que tes 57,8\,\% de faux positifs t'ont fait toucher
+    du doigt. \\
+  Fondamentaux par la porte utile & Parcours de graphes, terminaison d'un
+    algorithme, \emph{union-find} (dans l'analyse de pointeurs de
+    Steensgaard) --- appris là où ils servent, retenus pour la vie. \\
+  Inter-procédural & Graphe d'appels, résumés de fonctions, sensibilité
+    au contexte --- et pourquoi c'est dur. \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Mois 3 --- l'ingénierie, pas l'opinion}
+
+Un analyseur non mesuré est une opinion. La compétence qui sépare les
+seniors des autres : \textbf{affirmer avec des chiffres}.
+
+\begin{tabularx}{\textwidth}{L{4.6cm}X}
+  \toprule\rowcolor{tabhead}
+  \textbf{Compétence} & \textbf{Ce que tu sauras faire} \\
+  \midrule
+  Mesure honnête & TPR / FPR de ton moteur face à 2\,740 cas de vérité
+    terrain, catégorie par catégorie. \\
+  Écriture d'ingénieur & Une note de deux pages --- méthode, chiffres,
+    limites --- qui tiendrait devant un jury ou un client. \\
+  Retombée produit & Ton moteur en corroboration de Semgrep dans la
+    plateforme : l'attaque frontale de ton pire défaut mesuré. \\
+  \bottomrule
+\end{tabularx}
+
+% ============================================================
+\section{Les six règles}
+% ============================================================
+
+\begin{tabularx}{\textwidth}{lX}
+  \toprule\rowcolor{tabhead}
+  \textbf{N\up{o}} & \textbf{Règle --- non négociable} \\
+  \midrule
+  R1 & \textbf{3\,h par jour, 6\,j/7} : 2\,h à construire, 45\,min à lire
+       ce qui bloque ce jour-là, 15\,min de note écrite. Le 7\up{e} jour :
+       relire sa semaine, zéro code. \\
+  R2 & \textbf{Commit et push chaque jour.} Un travail non poussé
+       n'existe pas. \\
+  R3 & \textbf{Une seule chose à la fois} --- le pilier en cours, rien
+       d'autre sur les 3\,h. \\
+  R4 & \textbf{Vert ou rien} --- une semaine est finie quand son test
+       passe, jamais quand elle \og se sent \fg{} finie. \\
+  R5 & \textbf{Bloqué plus de 30\,min ?} Relire la section du cours
+       concernée. Encore bloqué ? Noter où ça casse (entrée
+       $\rightarrow$ attendu $\rightarrow$ obtenu), passer à l'exercice
+       suivant, revenir à froid le lendemain. \\
+  R6 & \textbf{Le dimanche, 30\,min} : relancer \emph{tous} les tests des
+       semaines passées, trois lignes de bilan, \texttt{git log} ---
+       moins de six commits dans la semaine, c'est R2 non tenue. \\
+  \bottomrule
+\end{tabularx}
+
+% ============================================================
+\section{Mois 1 --- Août : la machine et son langage}
+% ============================================================
+
+Le manuel : \chemin{\textasciitilde/entrainement/fondations/atelier-fondations.html}
+(Module 0 d'abord). Tu écris \chemin{vm.py}, \chemin{programmes.py},
+\chemin{compilateur.py} --- l'interface exacte est dans le
+\chemin{README.md} du dossier.
+
+\begin{tabularx}{\textwidth}{lXl}
+  \toprule\rowcolor{tabhead}
+  \textbf{Semaine} & \textbf{Tu construis} & \textbf{Fini quand} \\
+  \midrule
+  S1 (1--8 août) & La pile et la boucle fetch--décode--exécute &
+    \chemin{test\_semaine1} vert \\
+  S2 (9--15) & Les sauts : if, boucles, garde-fou anti-boucle infinie &
+    \chemin{test\_semaine2} vert \\
+  S3 (16--22) & Les fonctions : frames, pile d'appels, récursion &
+    \chemin{test\_semaine3} vert \\
+  S4 (23--31) & Tokenizer $\rightarrow$ parser $\rightarrow$ AST
+    $\rightarrow$ codegen & \chemin{test\_semaine4} vert \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Objectifs à vérifier le 31 août}
+
+\begin{itemize}[leftmargin=1.6em]
+  \item[\obj] Les quatre tests de semaine verts.
+  \item[\obj] Une \textbf{factorielle écrite dans TON langage}, compilée
+    par TON compilateur, exécutée par TA machine.
+  \item[\obj] L'exercice pont vert (\chemin{test\_pont\_teinte}) : ta VM
+    propage une teinte et refuse \texttt{EVAL} sur une valeur venue de
+    l'extérieur.
+  \item[\obj] Au moins 24 commits dans \chemin{\textasciitilde/entrainement}.
+  \item[\obj] Les questions \og Q \fg{} de chaque semaine, à voix haute,
+    sans notes.
+\end{itemize}
+
+\textbf{Lecture du mois} : \emph{Crafting Interpreters}, partie III
+(\url{craftinginterpreters.com}) --- en appui, jamais à la place de coder.
+En semaine 4, compare ton bytecode à celui de CPython avec \texttt{import dis}.
+
+% ============================================================
+\section{Mois 2 --- Septembre : l'analyse statique de teinte}
+% ============================================================
+
+Le renversement : au mois 1 ta machine \emph{exécutait} et suivait la
+teinte en direct. Maintenant tu dois deviner les mêmes flux \textbf{sans
+exécuter} --- toute la difficulté et toute la valeur sont là. Le terrain
+(les cinq cas d'épreuve y sont déjà) :\par\smallskip
+\noindent\chemin{\textasciitilde/entrainement/analyse-de-programmes/teinte.py}
+
+\begin{tabularx}{\textwidth}{lXX}
+  \toprule\rowcolor{tabhead}
+  \textbf{Semaine} & \textbf{Tu construis} & \textbf{Le déclic à conquérir} \\
+  \midrule
+  S5 (1--7 sept.) & Parcours d'AST, propagation naïve source
+    $\rightarrow$ puits & Le programme est une donnée \\
+  S6 (8--14) & Graphe de flot de contrôle : blocs, branches, boucles &
+    Pourquoi la version linéaire ment \\
+  S7 (15--21) & \textbf{Liste de travail + point fixe} &
+    \textbf{La semaine décisive du trimestre} \\
+  S8 (22--28) & Inter-procédural : graphe d'appels, résumés &
+    Le contexte, et pourquoi c'est dur \\
+  S9 (29 sept.--5 oct.) & Assainisseurs, champs, alias simples &
+    Quand s'arrêter de sur-approximer \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Objectifs à vérifier le 5 octobre}
+
+\begin{itemize}[leftmargin=1.6em]
+  \item[\obj] Les cinq cas d'épreuve corrects --- dont le cas 5, le piège :
+    \textbf{zéro faux positif} sur la constante sûre.
+  \item[\obj] Ton analyseur survit à : réaffectation, branches
+    \texttt{if}/\texttt{else}, boucle \texttt{while}, deux fonctions
+    imbriquées. \textbf{Tu écris ces tests toi-même} --- savoir écrire le
+    test qui te piège \emph{est} la compétence.
+  \item[\obj] Tu sais expliquer à voix haute : pourquoi une boucle force
+    un point fixe, et pourquoi l'analyse sur-approxime au lieu de
+    deviner juste.
+\end{itemize}
+
+\textbf{Lecture du mois} : \emph{Static Program Analysis}, Møller \&
+Schwartzbach (\url{cs.au.dk/~amoeller/spa}, gratuit --- LA référence).
+Chapitres flot de données et treillis, au moment des semaines 6--7,
+pas avant.
+
+% ============================================================
+\section{Mois 3 --- Octobre : la mesure, puis l'arme}
+% ============================================================
+
+Tu as déjà l'outil de mesure : ton banc OWASP (2\,740 cas, commande
+\chemin{banc\_owasp} dans ta plateforme).
+
+\begin{tabularx}{\textwidth}{lXl}
+  \toprule\rowcolor{tabhead}
+  \textbf{Semaine} & \textbf{Tu fais} & \textbf{Fini quand} \\
+  \midrule
+  S10 (6--12 oct.) & Porter l'analyseur sur du code réaliste ; corpus
+    d'essai tiré du banc & Il tourne sur des fichiers entiers sans
+    planter \\
+  S11 (13--19) & \textbf{Mesure} : TPR / FPR sur les catégories
+    injection du banc & Un tableau de chiffres, honnête \\
+  S12 (20--26) & Améliorer LE pire faux positif récurrent, re-mesurer &
+    Le chiffre bouge, tu sais pourquoi \\
+  S13 (27--31) & Note d'ingénieur (2 pages) + prototype de corroboration
+    dans la plateforme & La note est relisible par un tiers \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Objectifs à vérifier le 31 octobre}
+
+\begin{itemize}[leftmargin=1.6em]
+  \item[\obj] Un tableau TPR / FPR de TON moteur face au banc, catégorie
+    par catégorie.
+  \item[\obj] Une note de deux pages qui tiendrait devant un jury ou un
+    client.
+  \item[\obj] \emph{(Ambitieux, pas obligatoire)} Ton moteur branché en
+    \textbf{corroboration} dans la plateforme : une injection signalée
+    par Semgrep ET confirmée par ton flux de teinte $=$ confiance haute ;
+    signalée par Semgrep seul $=$ rétrogradée. L'attaque directe des
+    57,8\,\% de faux positifs.
+\end{itemize}
+
+% ============================================================
+\section{Emplacements et commandes}
+% ============================================================
+
+\begin{tabularx}{\textwidth}{L{5.6cm}X}
+  \toprule\rowcolor{tabhead}
+  \textbf{Quoi} & \textbf{Où} \\
+  \midrule
+  Ce document & \chemin{\textasciitilde/entrainement/cap/main.pdf} \\
+  Le manuel du mois 1 & \chemin{\textasciitilde/entrainement/fondations/atelier-fondations.html} \\
+  Les tests officiels & \chemin{\textasciitilde/entrainement/fondations/tests/} \\
+  Le terrain du mois 2 & \chemin{\textasciitilde/entrainement/analyse-de-programmes/} \\
+  Lancer un test & \chemin{\textasciitilde/entrainement/.venv/bin/python -m pytest tests/test\_semaine1.py} \\
+  Recompiler ce document & \chemin{\textasciitilde/.local/bin/tectonic main.tex} \\
+  \bottomrule
+\end{tabularx}
+
+\vspace{0.5cm}
+\subsection{Si tu décroches}
+
+Une semaine ratée ne casse pas le trimestre --- deux d'affilée, si. La
+marge est dans le plan (S13 est compressible). Le seul échec réel serait
+de remplacer \og construire \fg{} par \og regarder des tutoriels \fg.
+Quand tu doutes, reviens à R4 : lance les tests. \textbf{Le vert dit où tu
+en es, pas ton humeur.}
+
+\vspace{0.8cm}
+\begin{encadre}
+\textbf{Établi le 1\up{er} août 2026.} Prochaine révision : le 31 août,
+objectifs du mois 1 en main. Le correcteur de ce programme n'est pas un
+avis --- ce sont les tests, le banc, et \texttt{git log}.
+\end{encadre}
+
+\end{document}

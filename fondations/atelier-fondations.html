@@ -43,29 +43,6 @@
   .howto li{padding:3px 0;padding-left:20px;position:relative}
   .howto li::before{content:"▸";position:absolute;left:0;color:var(--amber-dim)}
 
-  /* CAP 3 MOIS */
-  .cap{border:1px solid var(--line-2);border-radius:16px;background:linear-gradient(180deg,var(--panel-2),rgba(16,21,31,.6));padding:20px 22px;margin-top:26px;position:relative;overflow:hidden}
-  .cap::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--amber),transparent)}
-  .cap .ctag{font-family:var(--font-mono);font-size:.66rem;letter-spacing:.2em;color:var(--amber);text-transform:uppercase;display:flex;align-items:center;gap:9px;margin-bottom:12px}
-  .cap .ctag::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--amber);box-shadow:0 0 10px var(--amber)}
-  .cap .but{font-family:var(--font-display);color:var(--ink);font-size:1.14rem;line-height:1.45;border-left:3px solid var(--amber);padding-left:14px;margin-bottom:16px}
-  .cap .but .kw{color:var(--amber)}
-  .mois{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
-  @media(max-width:760px){.mois{grid-template-columns:1fr}}
-  .m{border:1px solid var(--line);border-radius:11px;background:var(--panel);padding:13px 15px}
-  .m .mn{font-family:var(--font-mono);font-size:.68rem;letter-spacing:.16em;color:var(--teal);text-transform:uppercase;margin-bottom:5px}
-  .m .mt{font-family:var(--font-display);font-weight:700;color:var(--ink);font-size:.98rem;margin-bottom:7px;line-height:1.2}
-  .m ul{list-style:none;font-size:.85rem;color:var(--text)}
-  .m li{padding:2.5px 0 2.5px 18px;position:relative}
-  .m li::before{content:"□";position:absolute;left:0;color:var(--amber-dim);font-family:var(--font-mono)}
-  .m .fini{font-family:var(--font-mono);font-size:.74rem;color:var(--green);margin-top:8px}
-  .m .fini::before{content:"⤷ fini quand : ";color:var(--faint)}
-  .regles{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;border-top:1px dashed var(--line);padding-top:13px}
-  @media(max-width:640px){.regles{grid-template-columns:1fr}}
-  .regles p{font-size:.86rem;color:var(--text);padding-left:22px;position:relative}
-  .regles p b{color:var(--ink)}
-  .regles p::before{content:attr(data-n);position:absolute;left:0;top:1px;font-family:var(--font-mono);font-size:.7rem;color:var(--amber);border:1px solid var(--line-2);border-radius:4px;padding:0 5px;font-weight:700}
-
   /* SECTION TITLES (big dividers) */
   .divider{padding:38px 0 8px}
   .divider .eyebrow{font-family:var(--font-mono);font-size:.72rem;letter-spacing:.22em;color:var(--amber);text-transform:uppercase}
@@ -271,57 +248,6 @@
     </div>
   </div>
 </header>
-
-<!-- LE CAP — 3 MOIS -->
-<div class="wrap">
-  <div class="cap">
-    <div class="ctag">Le cap · 1er août → 31 octobre 2026</div>
-    <div class="but">Le 31 octobre, tu as construit une <span class="kw">machine virtuelle</span>, son <span class="kw">compilateur</span>, puis un <span class="kw">moteur d'analyse de teinte</span> — mesuré sur le banc OWASP (2 740 cas), chiffres à l'appui, prêt à corroborer Semgrep dans ta propre plateforme.</div>
-    <div class="mois">
-      <div class="m">
-        <div class="mn">Mois 1 · Août</div>
-        <div class="mt">Fondations — ce cours</div>
-        <ul>
-          <li>Les 4 tests de semaine verts</li>
-          <li>Une factorielle écrite dans TON langage, compilée par TON compilateur, exécutée par TA VM</li>
-          <li>Exercice pont vert : ta VM refuse EVAL sur une valeur teintée</li>
-          <li>≥ 24 commits · les Q à voix haute, sans notes</li>
-        </ul>
-        <div class="fini">pytest tests/ → tout vert le 31 août</div>
-      </div>
-      <div class="m">
-        <div class="mn">Mois 2 · Septembre</div>
-        <div class="mt">Analyse statique de teinte</div>
-        <ul>
-          <li>Le même flux que l'exercice pont — deviné SANS exécuter</li>
-          <li>S5 AST · S6 graphe de flot · <b>S7 point fixe (la semaine décisive)</b> · S8 inter-procédural · S9 assainisseurs</li>
-          <li>Le cas piège (constante sûre) : zéro faux positif</li>
-          <li>Lecture : Møller &amp; Schwartzbach, aux semaines 6-7</li>
-        </ul>
-        <div class="fini">les 5 cas d'épreuve + tes propres tests pièges verts</div>
-      </div>
-      <div class="m">
-        <div class="mn">Mois 3 · Octobre</div>
-        <div class="mt">La mesure, puis l'arme</div>
-        <ul>
-          <li>TON moteur face au banc OWASP : tableau TPR/FPR honnête</li>
-          <li>Améliorer LE pire faux positif, re-mesurer</li>
-          <li>Note d'ingénieur : méthode, chiffres, limites (2 pages)</li>
-          <li>Ambitieux : corroboration branchée dans la plateforme — l'attaque des 57,8 % de faux positifs</li>
-        </ul>
-        <div class="fini">des chiffres qui tiendraient devant un jury</div>
-      </div>
-    </div>
-    <div class="regles">
-      <p data-n="R1"><b>3 h/jour, 6 j/7</b> — 2 h à construire, 45 min à lire ce qui bloque, 15 min de note. Le 7e jour : relire, zéro code.</p>
-      <p data-n="R2"><b>Commit et push chaque jour.</b> Un travail non poussé n'existe pas.</p>
-      <p data-n="R3"><b>Une seule chose à la fois</b> — le pilier en cours, rien d'autre sur les 3 h.</p>
-      <p data-n="R4"><b>Vert ou rien</b> — une semaine est finie quand son test passe, jamais quand tu la « sens » finie.</p>
-      <p data-n="R5"><b>Bloqué &gt; 30 min ?</b> Relis la section du cours. Encore bloqué ? Note où ça casse (entrée → attendu → obtenu), passe au suivant, reviens à froid.</p>
-      <p data-n="R6"><b>Dimanche, 30 min</b> — relancer TOUS les tests passés, 3 lignes de bilan, <code>git log</code> : moins de 6 commits = R2 non tenue.</p>
-    </div>
-  </div>
-</div>
 
 <!-- MODULE 0 — MENTAL MODEL -->
 <div class="wrap">
