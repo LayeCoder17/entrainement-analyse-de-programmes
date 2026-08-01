@@ -1,0 +1,636 @@
+% ============================================================
+%  LE MANUEL DU MOIS 1 — généré depuis l'atelier, design WOMMAT
+% ============================================================
+\clearpage
+\label{manuel}
+\begin{center}
+  {\color{accentdark}\scshape\Large le manuel du mois 1 \textcolor{accent}{---} fondations}\\[6pt]
+  {\color{accent}\rule{4.2cm}{2.5pt}}\\[14pt]
+  {\Huge\bfseries\color{ink} Comment un programme\\[4pt] s'exécute, vraiment}\\[14pt]
+  \begin{minipage}{0.8\textwidth}\centering\itshape
+  Un cours, pas une liste de tâches. Tu écris, en Python, une petite machine
+  virtuelle --- un faux processeur --- puis le compilateur qui lui parle.
+  Chaque mot nouveau est défini ; chaque concept est expliqué d'abord avec une
+  image simple, puis en détail technique.
+  \end{minipage}
+\end{center}
+\vspace{6pt}
+\section{Le modèle mental (Module 0 --- à lire en premier)}
+Six idées en langage courant. Une fois claires, tout le reste devient évident.
+
+\subsection{Une \kw{machine virtuelle} (VM)}
+\enclair{} Imagine un ordinateur \og{} pour de faux \fg{} que tu construis \textbf{à l'intérieur} de ton vrai ordinateur. Ce n'est pas du métal : c'est un programme qui \textbf{fait semblant d'être un processeur}. Il a une mémoire, il lit des instructions, il calcule. Comme un simulateur de vol : ce n'est pas un avion, mais ça se pilote comme un.
+
+\entechnique{} Une VM est un programme qui lit une liste d'instructions de bas niveau (le \textbf{bytecode}) et les exécute une par une. Python, Java, le navigateur\ldots{} tournent sur des VM de ce genre. Tu vas en écrire une petite, en Python --- quelques dizaines de lignes.
+
+\subsection{Le \kw{bytecode}, l'\kw{opcode} et l'\kw{opérande}}
+\enclair{} Le bytecode, c'est une recette de cuisine réécrite en micro-étapes numérotées, où chaque étape ne fait \textbf{qu'une seule chose minuscule}. Un humain dit \og{} fais une omelette \fg{} ; le bytecode le décompose en 30 gestes (\og{} prends un \oe{}uf \fg{}, \og{} casse-le \fg{}\ldots{}). Le mot d'action (CASSE) est l'\textbf{opcode}. La chose sur laquelle il agit (l'\oe{}uf, le nombre 3) est l'\textbf{opérande}.
+
+\entechnique{} Le bytecode est une suite d'instructions. Une \textbf{instruction} = un opcode (le code de l'opération, ex. \cd{ADD}) + zéro, un ou plusieurs opérandes (ses arguments, ex. le nombre à empiler dans \cd{(PUSH, 3)}).
+
+\subsection{La \kw{pile} (stack)}
+\enclair{} Une pile d'assiettes. Tu ne peux poser une assiette \textbf{que sur le dessus}, et n'en retirer \textbf{que celle du dessus}. La dernière posée est la première reprise. La machine s'en sert comme d'un \textbf{brouillon} pour ses calculs : elle y pose des valeurs, les combine, et débarrasse.
+
+\entechnique{} C'est une structure \textbf{LIFO} (Last In, First Out --- dernier entré, premier sorti). Deux gestes : \textbf{empiler} (push) ajoute au sommet, \textbf{dépiler} (pop) retire le sommet. En Python, c'est juste une liste avec \cd{.append()} et \cd{.pop()}. Pourquoi une pile ? Parce qu'un processeur n'a presque aucune \og{} case \fg{} pour stocker les résultats intermédiaires d'un calcul ; la pile lui sert d'espace de travail temporaire.
+
+\subsection{Le cycle \kw{fetch \,\textperiodcentered\, decode \,\textperiodcentered\, execute}}
+\enclair{} Le geste exact que tu fais en suivant une recette : tu regardes l'étape courante (\textbf{fetch} = aller la chercher), tu comprends ce qu'elle demande (\textbf{decode} = la décoder), tu le fais (\textbf{execute}), puis tu passes à l'étape suivante. La machine répète ça en boucle, des milliards de fois par seconde, \textbf{sans jamais rien \og{} comprendre \fg{}}.
+
+\entechnique{} C'est la boucle centrale de toute VM (et de tout CPU). Un pointeur indique l'instruction courante ; on la lit, on la décode, on l'exécute, on avance le pointeur. Concrètement, une boucle \cd{while}.
+
+\subsection{Le \kw{pointeur d'instruction} (IP)}
+\enclair{} Ton doigt qui suit la ligne que tu lis dans la recette : il dit \og{} j'en suis là \fg{}. Normalement il descend ligne par ligne. Mais parfois on lui dit \og{} remonte à l'étape 3 \fg{} --- et ça, c'est exactement ce qu'est une boucle ou un saut.
+
+\entechnique{} L'\textbf{IP} (instruction pointer) est une variable --- un simple index --- qui désigne l'instruction à exécuter. \cd{ip += 1} pour avancer ; \cd{ip = X} pour \textbf{sauter} ailleurs. Toute la logique des programmes naît de la possibilité de réécrire l'IP.
+
+\subsection{\kw{Compilateur} vs \kw{interpréteur}}
+\enclair{} L'\textbf{interpréteur} lit ta recette et la fait en direct, étape par étape. Le \textbf{compilateur} commence par \textbf{traduire} ta recette dans une langue plus simple (le bytecode), et c'est cette traduction qu'on exécute ensuite. Dans ce cours, tu construis les deux : d'abord la VM (qui interprète le bytecode), puis le compilateur (qui fabrique ce bytecode à partir de texte).
+
+\entechnique{} Chemin complet d'un langage : \cd{source $\rightarrow$ tokens $\rightarrow$ AST $\rightarrow$ bytecode $\rightarrow$ exécution}. Tu l'attaques par la fin (la VM, semaines 1--3), puis tu remontes (le compilateur, semaine 4).
+
+\clearpage
+\section{Semaine 1 --- La pile et la boucle d'exécution}
+Construire le \textbf{c\oe{}ur} de la VM : la boucle qui exécute les instructions, et la pile qui sert à calculer.
+
+\begin{encadre}\textbf{\textcolor{accentdark}{LE DÉCLIC.}} Un processeur ne \og{} comprend \fg{} rien. Il répète bêtement trois gestes : \kw{lire} l'instruction pointée par l'IP, la \kw{décoder}, l'\kw{exécuter}, avancer. Ta VM, c'est cette boucle \cd{while}. Rien de plus magique.\end{encadre}
+
+\subsection{Vocabulaire}
+\begin{tabularx}{\textwidth}{L{4.2cm}X}
+  \toprule\rowcolor{tabhead} \textbf{Terme} & \textbf{Définition} \\ \midrule
+  Empiler (push) & Poser une valeur sur le sommet de la pile. \\
+  Dépiler (pop) & Retirer --- et récupérer --- la valeur qui est au sommet de la pile. \\
+  Sommet (top) & La dernière valeur empilée ; la seule directement accessible. \\
+  Mémoire des variables & Un espace nommé (un dictionnaire nom$\rightarrow$valeur) où l'on range des valeurs pour les réutiliser plus tard, contrairement à la pile qui est un brouillon jetable. \\
+  Stack underflow & L'erreur quand on tente de dépiler une pile vide (ex. ADD alors qu'il y a moins de 2 valeurs). \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Les concepts --- l'image, puis la technique}
+\subsubsection{La pile comme espace de calcul}
+\enclair{} Pour calculer 2 + 3 : tu poses 2, tu poses 3, puis l'opération \og{} + \fg{} \textbf{retire les deux du dessus} et repose le résultat 5. La pile fait le travail dans l'ordre, sans que tu aies à nommer le résultat intermédiaire.
+
+\entechnique{} \cd{ADD} fait : \cd{b = pop()} ; \cd{a = pop()} ; \cd{push(a + b)}. Les opérandes viennent de la pile, le résultat y retourne. C'est la \textbf{notation à pile} (postfixe / RPN).
+
+\subsubsection{Pile \kw{vs} mémoire de variables}
+\enclair{} La pile, c'est un coin de table où tu poses des trucs le temps d'un calcul, puis tu débarrasses. La mémoire de variables, ce sont des \textbf{tiroirs étiquetés} (x, y) où tu ranges ce que tu veux garder pour plus tard.
+
+\entechnique{} La pile est \textbf{éphémère et anonyme} (LIFO) ; les variables sont \textbf{persistantes et nommées} (un dict). \cd{STORE x} dépile vers le tiroir x ; \cd{LOAD x} recopie le tiroir x sur la pile.
+
+\subsection{Les instructions}
+\begin{longtable}{L{3.1cm}L{7.3cm}L{4.6cm}}
+  \toprule\rowcolor{tabhead} \textbf{Instruction} & \textbf{Effet} & \textbf{Exemple} \\ \midrule \endhead
+  \cd{PUSH n} & pose le nombre n sur la pile. & [ ]  $\rightarrow$  \textbf{[7]} \\
+  \cd{POP} & retire (et jette) le sommet. & [7, 3]  $\rightarrow$  \textbf{[7]} \\
+  \cd{DUP} & recopie le sommet (utile pour 7\up{2} sans réécrire 7). & [7]  $\rightarrow$  \textbf{[7, 7]} \\
+  \cd{SWAP} & échange les deux valeurs du dessus. & [3, 7]  $\rightarrow$  \textbf{[7, 3]} \\
+  \cd{ADD / SUB} & prend les deux du dessus, repose a$\pm$b. \textcolor{accentdark}{\textbf{(piège)}} ordre : b=pop puis a=pop. & [2, 3] +ADD  $\rightarrow$  \textbf{[5]} \\
+  \cd{MUL / DIV} & prend les deux du dessus, repose a$\times$b ou a$\div$b. & [2, 3] +MUL  $\rightarrow$  \textbf{[6]} \\
+  \cd{STORE x} & dépile et range la valeur dans la variable x. & [5] $\rightarrow$ []  \&  x=5 \\
+  \cd{LOAD x} & recopie la valeur de x sur la pile. & x=5 ; [] $\rightarrow$ \textbf{[5]} \\
+  \cd{PRINT} & dépile le sommet et l'affiche. & [5]  $\rightarrow$  []  (affiche 5) \\
+  \cd{HALT} & arrête la boucle de la VM. & --- fin --- \\
+  \bottomrule
+\end{longtable}
+
+\subsection{Mini-projet}
+\begin{encadre}\textbf{\textcolor{accentdark}{MINI-PROJET \,\textperiodcentered\, VM-01.}} \textbf{La calculette à pile.} Code une classe \cd{VM} qui reçoit une liste d'instructions et les exécute dans une boucle \cd{while} pilotée par un IP. Fais-la calculer \cd{(2 + 3) * 4} $\rightarrow$ 20. Puis ajoute \cd{STORE}/\cd{LOAD} et fais tourner \cd{x = 5 ; y = 10 ; print(x + y)}.\end{encadre}
+\begin{Verbatim}[fontsize=\small,frame=leftline,rulecolor=\color{accent},framerule=2pt,xleftmargin=10pt]
+# Opcodes (de simples constantes nommees)
+PUSH, POP, ADD, SUB, MUL, DIV, PRINT, HALT = range(8)
+# tu ajouteras STORE, LOAD, DUP, SWAP ensuite
+
+class VM:
+    def __init__(self, program):
+        self.program = program   # la liste d'instructions (le bytecode)
+        self.ip = 0              # instruction pointer : "j'en suis la"
+        self.stack = []          # la pile de calcul (le brouillon)
+        self.vars = {}           # la memoire des variables (les tiroirs)
+
+    def run(self):
+        while self.ip < len(self.program):
+            instr = self.program[self.ip]   # FETCH : aller chercher
+            op = instr[0]                   # DECODE : quel opcode ?
+            self.ip += 1                    # on avance le doigt
+            if op == PUSH:
+                self.stack.append(instr[1]) # EXECUTE
+            elif op == ADD:
+                b = self.stack.pop()
+                a = self.stack.pop()
+                self.stack.append(a + b)
+            # TODO : POP, SUB, MUL, DIV, PRINT, HALT, puis STORE/LOAD
+            else:
+                raise ValueError("Opcode inconnu: " + str(op))
+        return self.stack
+\end{Verbatim}
+
+\subsection{Exercices}
+\exo{1}{PUSH + ADD}{facile}
+Implémente \cd{PUSH}, \cd{ADD}, \cd{HALT}. Exécute \cd{[(PUSH,2),(PUSH,3),(ADD,),(HALT,)]} et vérifie que le sommet vaut 5 --- et que la pile ne contient qu'un seul élément.
+
+\attendu{stack == [5]}
+
+\indice{Après ADD, la pile passe de 2 éléments à 1 : tu dépiles deux fois, tu empiles une fois.}
+
+\exo{2}{Les 4 opérations + ordre des opérandes}{facile}
+Ajoute \cd{SUB}, \cd{MUL}, \cd{DIV}. Calcule \cd{(10 - 2) * 3}. \textbf{Piège} : dans SUB et DIV, l'ordre compte --- \cd{b = pop()} puis \cd{a = pop()}, résultat \cd{a - b} (et pas l'inverse).
+
+\attendu{stack == [24]}
+
+\indice{Programme : (PUSH,10)(PUSH,2)(SUB,)(PUSH,3)(MUL,). Si tu obtiens -24, tu as inversé a et b dans SUB.}
+
+\exo{3}{DUP \& SWAP}{moyenne}
+Ajoute \cd{DUP} et \cd{SWAP}. Calcule 7\up{2} en n'écrivant \cd{PUSH 7} qu'\textbf{une seule fois}. Puis, avec a et b empilés dans le mauvais ordre, utilise SWAP pour calculer correctement \cd{a - b}.
+
+\attendu{7\up{2} == 49}
+
+\indice{Pour 7\up{2} : (PUSH,7)(DUP,)(MUL,). DUP recopie le sommet sans le consommer.}
+
+\exo{4}{Mémoire : STORE / LOAD}{moyenne}
+Ajoute \cd{STORE x} et \cd{LOAD x} qui parlent à \cd{self.vars}. Compile à la main puis exécute : \cd{x = 5 ; y = 10 ; z = x*y + x ; print(z)}.
+
+\attendu{affiche 55}
+
+\indice{STORE dépile et range dans self.vars[nom]. LOAD lit self.vars[nom] et l'empile. Pour z = x*y + x, réfléchis à l'ordre des LOAD/MUL/ADD.}
+
+\exo{5}{Robustesse : des erreurs qui parlent}{difficile}
+Crée 4 exceptions claires : \cd{StackUnderflow}, \cd{DivisionByZero}, \cd{UnknownOpcode}, \cd{UndefinedVariable} (LOAD d'une variable absente). Écris un petit programme qui déclenche chacune et vérifie le message.
+
+\indice{Crée une méthode pop\_safe() qui lève StackUnderflow si la pile est vide, au lieu de laisser Python lever un IndexError opaque. Une bonne VM échoue lisiblement.}
+
+\exo{6}{Le mode trace : vois ta VM penser}{moyenne}
+Ajoute \cd{VM(prog, trace=True)} : à chaque tour de boucle, AVANT d'exécuter, affiche une ligne \cd{ip \,\textperiodcentered\, instruction \,\textperiodcentered\, pile}. Exécute le programme de l'exercice 2 et lis la trace ligne par ligne : tu dois voir la pile grossir puis fondre.
+
+\attendu{0x00 (PUSH,10) [] \,\textperiodcentered\, 0x01 (PUSH,2) [10] \,\textperiodcentered\, 0x02 (SUB,) [10,2] \,\textperiodcentered\, 0x03 (PUSH,3) [8] \,\textperiodcentered\, \ldots{}}
+
+\indice{Une seule ligne dans run() : if self.trace: print(f'0x\{self.ip:02x\} \{instr\} \{self.stack\}'). Garde ce mode pour TOUTES les semaines --- c'est ton débogueur : en S2 tu VERRAS le saut arrière ramener ip à 0x02, en S3 tu ajouteras la profondeur d'appels (len(self.frames)).}
+
+\subsection{Les tests de la semaine}
+Suppose \cd{run(prog)} qui exécute le programme et \textbf{renvoie la pile finale}, et \cd{printed(prog)} qui renvoie la liste de ce que \cd{PRINT} a affiché.
+\begin{Verbatim}[fontsize=\small,frame=leftline,rulecolor=\color{accent},framerule=2pt,xleftmargin=10pt]
+assert run([(PUSH,2),(PUSH,3),(ADD,),(HALT,)]) == [5]              # ADD
+assert run([(PUSH,10),(PUSH,2),(SUB,),(PUSH,3),(MUL,)]) == [24]     # ordre des operandes
+assert run([(PUSH,7),(DUP,),(MUL,)]) == [49]                        # DUP
+assert run([(PUSH,1),(PUSH,2),(SWAP,),(SUB,)]) == [1]               # SWAP -> 2-1
+assert printed([(PUSH,5),(STORE,'x'),(LOAD,'x'),(PRINT,)]) == [5]   # STORE/LOAD
+
+try:                          # la division par zero DOIT lever proprement
+    run([(PUSH,5),(PUSH,0),(DIV,)]); assert False
+except ZeroDivisionError:
+    pass
+\end{Verbatim}
+
+\subsection{Questions --- à répondre à voix haute, sans notes}
+\begin{enumerate}[label={\color{accentdark}\bfseries Q\arabic*.},leftmargin=2.6em]
+  \item Pourquoi calculer sur une pile plutôt qu'avec une variable nommée pour chaque résultat intermédiaire ? \emph{\small\textcolor{gris}{(indice : combien de \og{} cases \fg{} a un vrai CPU ? une expression imbriquée a combien de sous-résultats temporaires ?)}}
+  \item Quelle est la différence de \textbf{rôle} entre la pile et le dictionnaire de variables ? Laquelle est temporaire, laquelle persiste ?
+  \item Que devrait-il se passer si tu fais \cd{ADD} avec un seul élément sur la pile ? Comment ta VM le signale-t-elle aujourd'hui ?
+\end{enumerate}
+
+\clearpage
+\section{Semaine 2 --- Le contrôle de flux : les sauts}
+Comprendre que \textbf{if et while n'existent pas} pour la machine : il n'y a que des sauts. Tu vas les implémenter et reconstruire boucles et conditions.
+
+\begin{encadre}\textbf{\textcolor{accentdark}{LE DÉCLIC.}} Quand une recette dit \og{} si la pâte est sèche, retourne à l'étape 4 \fg{}, tu sautes en arrière. Une boucle = un saut arrière tant que la condition tient. La machine ne connaît que ça : des \kw{\og{} va à l'étape X \fg{}}. Toute la logique de tous tes programmes se réduit à réécrire l'IP.\end{encadre}
+
+\subsection{Vocabulaire}
+\begin{tabularx}{\textwidth}{L{4.2cm}X}
+  \toprule\rowcolor{tabhead} \textbf{Terme} & \textbf{Définition} \\ \midrule
+  Saut (jump) & Au lieu de passer à l'instruction suivante, on ordonne à l'IP d'aller à une autre adresse. \\
+  Adresse & La position (l'index) d'une instruction dans le programme. \og{} Sauter à 5 \fg{} = aller exécuter l'instruction d'index 5. \\
+  Saut inconditionnel & Un saut qu'on effectue TOUJOURS (l'opcode JMP). \\
+  Saut conditionnel & Un saut qu'on effectue SEULEMENT si une condition est vraie/fausse (ex. JMP\_IF\_FALSE). \\
+  Booléen & Une valeur vrai/faux. Ici on la représente par 1 (vrai) ou 0 (faux). \\
+  Off-by-one & Le bug classique : se tromper d'une seule unité (sauter à 4 au lieu de 5, tester < au lieu de <=). \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Les concepts --- l'image, puis la technique}
+\subsubsection{if et while ne sont que des sauts}
+\enclair{} \og{} Répète jusqu'à ce que ce soit doré \fg{} = boucle = saute en arrière tant que pas doré. \og{} Si X, fais ceci \fg{} = saute par-dessus \og{} ceci \fg{} quand X est faux. La machine n'a ni if ni while : juste des sauts qu'elle prend ou pas.
+
+\entechnique{} Une \textbf{condition} = une comparaison qui laisse 0/1 sur la pile, suivie d'un saut conditionnel qui consomme ce 0/1. Une \textbf{boucle} = un saut arrière vers le début + un saut de sortie quand la condition d'arrêt est atteinte.
+
+\subsubsection{L'IP réécrivable}
+\enclair{} Ton doigt sur la recette ne fait pas qu'avancer : parfois tu le \textbf{repositionnes} ailleurs. Sans ça, impossible de boucler ou de choisir un chemin.
+
+\entechnique{} Sauter, c'est littéralement \cd{self.ip = adresse}. C'est la seule différence avec l'exécution linéaire (\cd{ip += 1}).
+
+\subsection{Les instructions}
+\begin{longtable}{L{3.1cm}L{7.3cm}L{4.6cm}}
+  \toprule\rowcolor{tabhead} \textbf{Instruction} & \textbf{Effet} & \textbf{Exemple} \\ \midrule \endhead
+  \cd{EQ / NEQ} & compare a==b / a!=b, repose 1 ou 0. & [5, 5] +EQ  $\rightarrow$  \textbf{[1]} \\
+  \cd{LT / GT} & compare a<b / a>b, repose 1 ou 0. & [5, 10] +LT  $\rightarrow$  \textbf{[1]} \\
+  \cd{LTE / GTE} & compare a<=b / a>=b, repose 1 ou 0. & [5, 5] +GTE  $\rightarrow$  \textbf{[1]} \\
+  \cd{MOD} & repose le reste de a $\div$ b. & [10, 3] +MOD  $\rightarrow$  \textbf{[1]} \\
+  \cd{JMP addr} & force ip = addr (saut toujours pris). & ip $\rightarrow$ addr \\
+  \cd{JMP\_IF\_FALSE addr} & dépile ; si c'est 0 $\rightarrow$ ip = addr. & [0] $\rightarrow$ saute \,\textperiodcentered\, [1] $\rightarrow$ continue \\
+  \cd{JMP\_IF\_TRUE addr} & dépile ; si c'est $\neq$0 $\rightarrow$ ip = addr. & [1] $\rightarrow$ saute \,\textperiodcentered\, [0] $\rightarrow$ continue \\
+  \bottomrule
+\end{longtable}
+
+\subsection{Mini-projet}
+\begin{encadre}\textbf{\textcolor{accentdark}{MINI-PROJET \,\textperiodcentered\, VM-02.}} \textbf{Compteur \& factorielle.} 1) Une boucle qui affiche 1, 2, \ldots{}, 10 avec un \textbf{seul} \cd{PRINT} dans le programme, réutilisé par un saut arrière. 2) La factorielle de 5 (= 120) avec une boucle : un accumulateur et un compteur en mémoire, une comparaison, un \cd{JMP\_IF\_FALSE} pour sortir.\end{encadre}
+\begin{Verbatim}[fontsize=\small,frame=leftline,rulecolor=\color{accent},framerule=2pt,xleftmargin=10pt]
+# Compteur de 1 a 10 — observe les ADRESSES (a gauche)
+# 0x00 (PUSH, 1)
+# 0x01 (STORE, 'i')        # i = 1
+# 0x02 (LOAD, 'i')         # <-- CIBLE du saut ARRIERE
+# 0x03 (PRINT,)
+# 0x04 (LOAD, 'i')
+# 0x05 (PUSH, 1)
+# 0x06 (ADD,)
+# 0x07 (STORE, 'i')        # i = i + 1
+# 0x08 (LOAD, 'i')
+# 0x09 (PUSH, 10)
+# 0x0a (GT,)               # i > 10 ?
+# 0x0b (JMP_IF_FALSE, 2)   # non -> retourne a l'adresse 0x02
+# 0x0c (HALT,)
+#
+# Dessine ce schema sur papier AVANT de coder la factorielle.
+\end{Verbatim}
+
+\subsection{Exercices}
+\exo{1}{Comparaisons}{facile}
+Ajoute \cd{EQ}, \cd{LT}, \cd{GT}. Vérifie que \cd{5 < 10} donne 1 et \cd{10 < 5} donne 0.
+
+\attendu{5<10 $\rightarrow$ 1 ; 10<5 $\rightarrow$ 0}
+
+\indice{LT : b=pop, a=pop, empile 1 if a<b else 0. Juste un push de booléen converti en entier.}
+
+\exo{2}{JMP : la boucle infinie (puis bornée)}{facile}
+Écris une boucle infinie qui affiche 1 sans arrêt avec \cd{JMP}. Une fois vue tourner, transforme-la pour qu'elle s'arrête après 5 tours.
+
+\indice{JMP addr = self.ip = addr. Pour la borner : un compteur + JMP\_IF\_FALSE quand il atteint 5.}
+
+\exo{3}{Compteur 1 $\rightarrow$ 10}{moyenne}
+Un seul \cd{PRINT} dans le programme, réutilisé par un saut arrière. \textbf{Avant de coder}, dessine sur papier vers quel index pointe chaque saut.
+
+\attendu{affiche 1,2,\ldots{},10}
+
+\indice{Piège off-by-one : démarres-tu le test avant ou après l'incrément ? Une instruction de décalage change le résultat.}
+
+\exo{4}{Factorielle itérative}{moyenne}
+Calcule \cd{fact(5) = 120} avec une boucle. Gère bien le cas de base : \cd{fact(0) = 1}.
+
+\attendu{fact(5)$\rightarrow$120 ; fact(0)$\rightarrow$1}
+
+\indice{acc=1 ; i=n ; tant que i>1 : acc=acc*i ; i=i-1. Traduis chaque ligne en opcodes.}
+
+\exo{5}{FizzBuzz 1 $\rightarrow$ 30 en bytecode}{moyenne}
+Ajoute \cd{MOD}. Affiche \og{} Fizz \fg{} si divisible par 3, \og{} Buzz \fg{} si par 5, \og{} FizzBuzz \fg{} si les deux, sinon le nombre. \textbf{Coriace} : plusieurs sauts conditionnels enchaînés.
+
+\attendu{1,2,Fizz,4,Buzz,Fizz,...}
+
+\indice{Teste d'abord (i\%3==0 ET i\%5==0), sinon i\%3, sinon i\%5, sinon le nombre. Chaque test = comparaison + JMP\_IF\_FALSE vers le test suivant.}
+
+\exo{6}{Garde-fou anti-boucle-infinie}{difficile}
+Ajoute un compteur global d'instructions exécutées. Au-delà d'un seuil (ex. 100 000), lève \cd{InfiniteLoopError}. Teste-le sur une boucle volontairement infinie.
+
+\indice{Un self.steps += 1 dans run(), avec if self.steps > LIMIT: raise. C'est ce que font les vraies VM pour ne pas figer la machine.}
+
+\subsection{Les tests de la semaine}
+Toujours \cd{run(prog)} (renvoie la pile) et \cd{printed(prog)} (renvoie la liste des sorties de \cd{PRINT}).
+\begin{Verbatim}[fontsize=\small,frame=leftline,rulecolor=\color{accent},framerule=2pt,xleftmargin=10pt]
+assert run([(PUSH,5),(PUSH,10),(LT,)]) == [1]     # 5 < 10
+assert run([(PUSH,10),(PUSH,5),(LT,)]) == [0]     # 10 < 5
+
+assert printed(prog_compteur)     == [1,2,3,4,5,6,7,8,9,10]
+assert printed(prog_fact_5)       == [120]
+assert printed(prog_fact_0)       == [1]
+assert printed(prog_fizzbuzz)[:6] == [1, 2, "Fizz", 4, "Buzz", "Fizz"]
+
+try:                               # le garde-fou coupe la boucle infinie
+    run(prog_boucle_infinie); assert False
+except InfiniteLoopError:
+    pass
+\end{Verbatim}
+
+\subsection{Questions --- à répondre à voix haute, sans notes}
+\begin{enumerate}[label={\color{accentdark}\bfseries Q\arabic*.},leftmargin=2.6em]
+  \item Réécris une boucle \cd{while} uniquement avec \cd{JMP} et \cd{JMP\_IF\_FALSE}. Vers quelle instruction pointe le saut arrière ? Le saut de sortie ?
+  \item Pourquoi l'IP doit pouvoir être \textbf{réécrit}, et pas seulement incrémenté de +1 ?
+  \item Pourquoi un décalage d'une seule instruction (off-by-one) dans la condition d'arrêt casse tout ? \emph{\small\textcolor{gris}{(relie ça aux bugs de boucle que tu fais déjà en Python : < vs <=, test avant vs après incrément.)}}
+\end{enumerate}
+
+\clearpage
+\section{Semaine 3 --- Les fonctions : la pile d'appels}
+Comprendre ce qui se passe quand on \textbf{appelle une fonction} et pourquoi la \textbf{récursion} peut faire planter le programme. C'est la semaine la plus formatrice --- prends ton temps.
+
+\begin{encadre}\textbf{\textcolor{accentdark}{LE DÉCLIC.}} Appeler une fonction = sauter ailleurs \kw{puis savoir revenir}. Pour revenir, la machine note l'adresse de retour. Chaque appel crée une \kw{frame} : adresse de retour + variables locales. La récursion empile des frames. Trop de frames = débordement. \textbf{Tu vas le provoquer toi-même.}\end{encadre}
+
+\subsection{Vocabulaire}
+\begin{tabularx}{\textwidth}{L{4.2cm}X}
+  \toprule\rowcolor{tabhead} \textbf{Terme} & \textbf{Définition} \\ \midrule
+  Appel (call) & Sauter dans une fonction en notant où revenir une fois qu'elle a fini. \\
+  Adresse de retour & L'endroit où l'IP doit revenir à la fin de la fonction. \\
+  Frame (cadre d'appel) & La \og{} fiche \fg{} créée à chaque appel : elle contient l'adresse de retour + les variables locales de CET appel précis. \\
+  Variable locale & Une variable qui n'existe que pendant un appel donné et ne se mélange pas avec les autres appels. \\
+  Call stack (pile d'appels) & La pile des frames empilées. Distincte de la pile de calcul. \\
+  Récursion & Une fonction qui s'appelle elle-même. \\
+  Cas de base & La condition qui arrête la récursion. Sans lui, elle ne s'arrête jamais. \\
+  Stack overflow & L'erreur : trop de frames empilées (récursion trop profonde ou sans cas de base). \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Les concepts --- l'image, puis la technique}
+\subsubsection{Appeler, c'est sauter ET savoir revenir}
+\enclair{} Une recette dit \og{} prépare la sauce, voir page 12 \fg{}. Tu poses un doigt sur ta page actuelle (l'\textbf{adresse de retour}), tu vas page 12, tu fais la sauce, et tu reviens \textbf{exactement} où ton doigt attendait. Sans ce doigt, tu serais perdu après la sauce.
+
+\entechnique{} \cd{CALL addr} empile une frame (avec adresse de retour = l'instruction suivante) et fait \cd{ip = addr}. \cd{RET} dépile la frame et remet \cd{ip = adresse de retour}.
+
+\subsubsection{La frame isole chaque appel}
+\enclair{} Chaque fois que tu \og{} vas page 12 \fg{}, tu prends une \textbf{nouvelle feuille de brouillon} pour cet appel. Si tu vas page 12 depuis page 12 (récursion), tu prends ENCORE une feuille. Les brouillons ne se mélangent jamais : c'est pour ça que fact(3) et fact(4) ne s'écrasent pas.
+
+\entechnique{} Chaque frame possède son propre dict de locales. La récursion empile plusieurs frames, chacune avec sa propre valeur de \cd{n}. Un dict global, lui, casserait la récursion.
+
+\subsubsection{Pourquoi la récursion peut \kw{déborder}}
+\enclair{} Chaque appel \textbf{en attente} garde sa feuille de brouillon ouverte. fact(1000), c'est 1000 feuilles empilées. Une récursion sans cas de base = feuilles à l'infini = la pile déborde. C'est le fameux \cd{RecursionError} de Python.
+
+\entechnique{} La profondeur de la call stack est bornée. Au-delà, débordement. Tu vas ajouter ta propre limite et lever une erreur claire.
+
+\subsection{Les instructions}
+\begin{longtable}{L{3.1cm}L{7.3cm}L{4.6cm}}
+  \toprule\rowcolor{tabhead} \textbf{Instruction} & \textbf{Effet} & \textbf{Exemple} \\ \midrule \endhead
+  \cd{CALL addr} & empile une frame (retour = instruction suivante, locales neuves), puis ip = addr. & frames: [main] $\rightarrow$ [main, f] \\
+  \cd{RET} & dépile la frame courante, ip = adresse de retour. Le résultat reste sur la pile. & frames: [main, f] $\rightarrow$ [main] \\
+  \cd{LOAD\_LOCAL x} & lit une variable locale de la frame courante. & n (de CET appel) $\rightarrow$ pile \\
+  \cd{STORE\_LOCAL x} & écrit une variable locale dans la frame courante. & pile $\rightarrow$ n (de CET appel) \\
+  \bottomrule
+\end{longtable}
+
+\subsection{Mini-projet}
+\begin{encadre}\textbf{\textcolor{accentdark}{MINI-PROJET \,\textperiodcentered\, VM-03.}} \textbf{Appels \& récursion.} 1) Une fonction sans argument qui affiche \og{} hello \fg{} via \cd{CALL}/\cd{RET}. 2) \cd{carre(n)}. 3) \textbf{Factorielle récursive} : fact(5)=120. 4) \textbf{Fibonacci récursif} : fib(10)=55. Mets en place une vraie call stack de frames --- un dict global de variables NE SUFFIT PAS.\end{encadre}
+\begin{Verbatim}[fontsize=\small,frame=leftline,rulecolor=\color{accent},framerule=2pt,xleftmargin=10pt]
+class Frame:
+    def __init__(self, return_ip):
+        self.return_ip = return_ip   # ou reprendre apres RET
+        self.locals = {}             # variables propres a CET appel
+
+class VM:
+    def __init__(self, program):
+        self.program = program
+        self.ip = 0
+        self.stack = []              # pile de CALCUL
+        self.frames = [Frame(None)]  # pile d'APPELS (main = frame 0)
+
+    # CALL addr :
+    #   frame = Frame(return_ip = self.ip)   # ip pointe deja l'instr suivante
+    #   self.frames.append(frame)
+    #   self.ip = addr
+    #
+    # RET :
+    #   frame = self.frames.pop()
+    #   self.ip = frame.return_ip
+    #   (la valeur de retour reste sur self.stack)
+    #
+    # A toi de coder le reste, et de garder les DEUX piles separees.
+\end{Verbatim}
+
+\subsection{Exercices}
+\exo{1}{CALL / RET nu}{moyenne}
+Une fonction qui affiche \og{} hello \fg{}, appelée depuis le \og{} main \fg{}. Après \cd{RET}, vérifie qu'on reprend bien à la bonne instruction (mets un PRINT \og{} back \fg{} juste après le CALL).
+
+\attendu{affiche hello puis back}
+
+\indice{Au CALL, self.ip pointe déjà sur l'instruction APRÈS le call (tu fais ip += 1 au fetch). C'est ça, ton adresse de retour.}
+
+\exo{2}{Argument + valeur de retour}{moyenne}
+\cd{carre(n)} : empile l'argument avant \cd{CALL}, la fonction le récupère, calcule n\up{2}, et \cd{RET} laisse 36 sur la pile. Appelle \cd{carre(6)}.
+
+\attendu{carre(6) $\rightarrow$ 36}
+
+\indice{Convention simple : l'appelant empile l'argument ; la fonction commence par STORE\_LOCAL pour le ranger dans sa frame.}
+
+\exo{3}{Locales par frame (la preuve)}{difficile}
+Deux appels imbriqués utilisant chacun une locale \cd{n}. Prouve qu'elles ne s'écrasent PAS l'une l'autre. \textbf{C'est ça, une frame.}
+
+\indice{Avec un dict global self.vars, les deux n se marchent dessus. Avec frame.locals par appel, chaque n est isolé. Teste avec deux valeurs différentes.}
+
+\exo{4}{Factorielle récursive}{difficile}
+\cd{fact(5)=120}, \cd{fact(0)=1}. Inspecte ta call stack au plus profond (à fact(0)) : combien de frames ?
+
+\attendu{fact(5) $\rightarrow$ 120}
+
+\indice{fact(n)=1 si n<=1, sinon n*fact(n-1). Le CALL récursif empile une frame ; le RET la dépile en remontant. Affiche len(self.frames) pour visualiser.}
+
+\exo{5}{Fibonacci récursif}{difficile}
+\cd{fib(10)=55}. Compte le nombre TOTAL d'appels à fib. Pourquoi explose-t-il aussi vite ?
+
+\attendu{fib(10) $\rightarrow$ 55}
+
+\indice{fib(n)=fib(n-1)+fib(n-2) : chaque appel en déclenche deux. \textasciitilde{}177 appels pour fib(10). C'est LA démonstration de la complexité exponentielle.}
+
+\exo{6}{Récursion mutuelle + débordement}{expert}
+Implémente \cd{est\_pair(n)}/\cd{est\_impair(n)} qui s'appellent l'une l'autre. Puis ajoute une limite de profondeur $\rightarrow$ \cd{StackOverflow} maison, et déclenche-la avec une récursion infinie.
+
+\indice{est\_pair(0)=True ; est\_pair(n)=est\_impair(n-1). La récursion mutuelle est le vrai test des frames. Pour le débordement : if len(self.frames) > LIMIT: raise --- exactement ce que fait Python.}
+
+\subsection{Les tests de la semaine}
+Suppose \cd{call\_run(fn, args)} qui exécute la fonction nommée avec ses arguments et renvoie sa valeur de retour.
+\begin{Verbatim}[fontsize=\small,frame=leftline,rulecolor=\color{accent},framerule=2pt,xleftmargin=10pt]
+assert call_run("carre", [6])     == 36
+assert call_run("fact",  [5])     == 120
+assert call_run("fact",  [0])     == 1
+assert call_run("fib",   [10])    == 55
+assert call_run("est_pair", [10]) == True
+assert call_run("est_pair", [7])  == False
+
+try:                               # recursion sans cas de base -> deborde
+    call_run("boucle_infinie", []); assert False
+except StackOverflow:
+    pass
+\end{Verbatim}
+
+\subsection{Questions --- à répondre à voix haute, sans notes}
+\begin{enumerate}[label={\color{accentdark}\bfseries Q\arabic*.},leftmargin=2.6em]
+  \item Au moment où \cd{fact(3)} est appelée depuis \cd{fact(4)}, que contient CHAQUE frame de la call stack ? Dessine-les empilées, de main jusqu'à fact(3).
+  \item Où est stockée l'adresse de retour, et que se passerait-il si tu l'oubliais au CALL ?
+  \item Relie le \cd{RecursionError} de Python à TON implémentation : qu'est-ce qui déborde, exactement ?
+  \item Pourquoi la pile de calcul et la pile d'appels doivent-elles être SÉPARÉES ? \emph{\small\textcolor{gris}{(que se passerait-il si les valeurs intermédiaires d'un calcul partageaient la pile des frames ?)}}
+\end{enumerate}
+
+\clearpage
+\section{Semaine 4 --- Du texte au bytecode : ton compilateur}
+Remonter du bas vers le haut : écrire un \textbf{compilateur} qui transforme du texte en bytecode pour TA machine --- et découvrir que CPython fait exactement la même chose, en plus gros.
+
+\begin{encadre}\textbf{\textcolor{accentdark}{LE DÉCLIC.}} Tu as construit le bas (la VM). Maintenant le haut. \kw{Source $\rightarrow$ tokens $\rightarrow$ arbre $\rightarrow$ bytecode $\rightarrow$ exécution} : c'est le chemin de chaque langage que tu utilises. À la fin, tu reconnaîtras qu'il est \textbf{déjà} dans Python, Django, Node --- tu ne le voyais pas, c'est tout.\end{encadre}
+
+\subsection{Vocabulaire}
+\begin{tabularx}{\textwidth}{L{4.2cm}X}
+  \toprule\rowcolor{tabhead} \textbf{Terme} & \textbf{Définition} \\ \midrule
+  Compilateur & Un programme qui traduit du code source (texte) en bytecode exécutable. \\
+  Désassembleur & L'inverse : il montre le bytecode d'un programme déjà compilé (le module dis de Python). \\
+  Tokenizer (lexer) & Découpe le texte brut en petits morceaux nommés : les tokens. \\
+  Token & Un morceau atomique du code : un nombre, un nom, un opérateur, une parenthèse. \\
+  Parser (analyseur syntaxique) & Organise la liste de tokens en un arbre qui reflète la structure du code. \\
+  AST (arbre syntaxique abstrait) & La représentation en arbre de ton code. Ex. : 2 + 3 $\times$ 4 devient Add(2, Mul(3, 4)). \\
+  Descente récursive & Une technique de parsing : une fonction par règle de grammaire, ces fonctions s'appelant entre elles. \\
+  Priorité des opérateurs & La règle qui fait que $\times$ se calcule avant + : 2 + 3 $\times$ 4 = 14, pas 20. \\
+  Génération de code (codegen) & Parcourir l'AST pour produire le bytecode correspondant. \\
+  Backpatching & Émettre un saut \og{} à trou \fg{} puis revenir corriger son adresse une fois qu'on la connaît. \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Les concepts --- l'image, puis la technique}
+\subsubsection{Les 4 étapes d'un langage}
+\enclair{} Pour comprendre \og{} le chat mange \fg{}, ton cerveau (1) découpe en mots [le][chat][mange] --- ce sont des \textbf{tokens} ; (2) comprend qui fait quoi --- c'est la \textbf{structure} (un arbre) ; (3) agit. Un compilateur fait pareil avec ton code : découpe $\rightarrow$ structure $\rightarrow$ traduit en bytecode $\rightarrow$ exécute.
+
+\entechnique{} Le pipeline : \cd{source $\rightarrow$ tokenize() $\rightarrow$ parse() $\rightarrow$ AST $\rightarrow$ generate() $\rightarrow$ bytecode $\rightarrow$ VM.run()}. Chaque flèche est une fonction que tu vas écrire.
+
+\subsubsection{La priorité naît de la \kw{structure}}
+\enclair{} Si tu ranges la multiplication \textbf{plus profond} dans l'arbre que l'addition, elle se calcule forcément en premier (on évalue les feuilles avant les branches). La priorité n'est pas une règle à part : c'est la \textbf{forme} de l'arbre.
+
+\entechnique{} Grammaire à niveaux --- \cd{expression} gère +/−, \cd{terme} gère $\times$/$\div$, \cd{facteur} gère nombres et parenthèses. \cd{expression()} appelle \cd{terme()} qui appelle \cd{facteur()}. Le $\times$ étant plus bas, il est évalué d'abord.
+
+\subsubsection{CPython est une VM à pile}
+\enclair{} Tu vas désassembler une fonction Python et y voir des LOAD, des opérations binaires, des sauts, un RETURN --- \textbf{exactement tes opcodes}. Ta petite VM et le vrai Python, c'est la même idée, à deux échelles différentes.
+
+\entechnique{} \cd{import dis ; dis.dis(ma\_fonction)} affiche le bytecode réel : \cd{LOAD\_FAST}, \cd{BINARY\_OP}, \cd{COMPARE\_OP}, \cd{POP\_JUMP\_IF\_FALSE}, \cd{RETURN\_VALUE}\ldots{} que tu vas mettre en correspondance avec les tiens.
+
+\subsection{Les instructions}
+\begin{longtable}{L{3.1cm}L{7.3cm}L{4.6cm}}
+  \toprule\rowcolor{tabhead} \textbf{Instruction} & \textbf{Effet} & \textbf{Exemple} \\ \midrule \endhead
+  \cd{LOAD\_FAST} & CPython --- charge une variable locale. & ≈ ton LOAD \\
+  \cd{BINARY\_OP} & CPython --- applique une opération binaire (+, *\ldots{}). & ≈ ton ADD / MUL \\
+  \cd{COMPARE\_OP} & CPython --- compare deux valeurs. & ≈ ton LT / GT / EQ \\
+  \cd{POP\_JUMP\_IF\_FALSE} & CPython --- saute si le sommet est faux. & ≈ ton JMP\_IF\_FALSE \\
+  \cd{CALL / RETURN\_VALUE} & CPython --- appelle / renvoie. & ≈ ton CALL / RET \\
+  \bottomrule
+\end{longtable}
+
+\subsection{Mini-projet}
+\begin{encadre}\textbf{\textcolor{accentdark}{MINI-PROJET \,\textperiodcentered\, COMPIL-01.}} \textbf{Ton premier langage.} Un compilateur pour un mini-langage gérant : expressions arithmétiques avec parenthèses et priorités, affectation (\cd{x = \ldots{}}) et \cd{print}. Il produit le bytecode de ta VM (semaines 1--2) et l'exécute. Exemple : \cd{x = (2 + 3) * 4; print x;} $\rightarrow$ 20.\end{encadre}
+\begin{Verbatim}[fontsize=\small,frame=leftline,rulecolor=\color{accent},framerule=2pt,xleftmargin=10pt]
+# La chaine complete, en 4 fonctions :
+#
+#   tokens = tokenize(source)    # "x = 2 + 3"  ->  [IDENT, EQ, NUM, PLUS, NUM]
+#   ast    = parse(tokens)       # ->  Assign('x', Add(2, 3))
+#   code   = generate(ast)       # ->  [(PUSH,2),(PUSH,3),(ADD,),(STORE,'x')]
+#   VM(code).run()               # ->  execution sur TA machine
+#
+# Grammaire (la priorite est encodee dans l'imbrication) :
+#   expression := terme   (('+' | '-') terme)*
+#   terme      := facteur (('*' | '/') facteur)*
+#   facteur    := NOMBRE | IDENT | '(' expression ')'
+#
+# C'est ce va-et-vient terme <-> facteur qui FAIT la priorite.
+\end{Verbatim}
+
+\subsection{Exercices}
+\exo{1}{[CPython] Désassemble}{facile}
+Écris \cd{def carre(n): return n*n}, puis \cd{import dis ; dis.dis(carre)}. Repère l'équivalent de tes PUSH/LOAD/MUL/RET.
+
+\indice{Tu verras LOAD\_FAST (charge n), une multiplication binaire, RETURN\_VALUE. Ce sont tes opcodes, mieux habillés.}
+
+\exo{2}{[CPython] Table de correspondance}{moyenne}
+Mets en correspondance 5 instructions CPython avec 5 opcodes de TA VM. Écris-la noir sur blanc (un tableau à 2 colonnes).
+
+\indice{LOAD\_FAST $\leftrightarrow$ LOAD, STORE\_FAST $\leftrightarrow$ STORE, BINARY\_OP $\leftrightarrow$ ADD/MUL, COMPARE\_OP $\leftrightarrow$ LT/GT, POP\_JUMP\_IF\_FALSE $\leftrightarrow$ JMP\_IF\_FALSE.}
+
+\exo{3}{[CPython] Retrouve tes sauts}{moyenne}
+Désassemble une fonction avec un \cd{if} et une avec un \cd{while}. Retrouve les sauts (POP\_JUMP\_IF\_FALSE, JUMP\_BACKWARD). Tu reconnais ta semaine 2 ?
+
+\indice{Le while de CPython = un saut conditionnel pour sortir + un saut arrière pour reboucler. Exactement ton compteur 1$\rightarrow$10.}
+
+\exo{4}{[Compilateur] Tokenizer}{moyenne}
+\cd{tokenize("x = (2 + 3) * 4")} $\rightarrow$ liste de tokens. Gère les espaces et les nombres à plusieurs chiffres (123, pas 1-2-3).
+
+\attendu{[IDENT(x),EQ,LPAREN,NUM(2),PLUS,NUM(3),RPAREN,STAR,NUM(4)]}
+
+\indice{Parcours caractère par caractère. Sur un chiffre, continue tant que c'est un chiffre (sinon 123 devient trois tokens). Ignore les espaces.}
+
+\exo{5}{[Compilateur] Parser + priorités}{difficile}
+Descente récursive à deux niveaux (terme / facteur) pour encoder la priorité. \cd{compile\_eval("2 + 3 * 4")} $\rightarrow$ 14 et \cd{compile\_eval("(2 + 3) * 4")} $\rightarrow$ 20.
+
+\attendu{2+3*4 $\rightarrow$ 14 ; (2+3)*4 $\rightarrow$ 20}
+
+\indice{expression() prend ses opérandes via terme() ; terme() via facteur(). Le * étant traité plus bas dans l'arbre, il se calcule en premier.}
+
+\exo{6}{[Compilateur] Générateur $\rightarrow$ VM}{difficile}
+Transforme l'AST en bytecode de ta VM, puis exécute-le. C'est le moment où le texte que tu tapes tourne réellement sur la machine que tu as codée semaine 1.
+
+\indice{Parcours postfixe : pour Add(g, d) $\rightarrow$ génère le code de g, puis de d, puis émet (ADD,). C'est naturellement de la notation à pile.}
+
+\exo{7}{[Compilateur] Affectation + print}{difficile}
+Gère \cd{x = 5; y = x * 2; print y;} $\rightarrow$ 10. Réutilise STORE/LOAD de la semaine 1.
+
+\attendu{affiche 10}
+
+\indice{Assign('x', expr) $\rightarrow$ code de expr puis (STORE,'x'). print expr $\rightarrow$ code de expr puis (PRINT,). Un programme = une suite d'instructions séparées par ;.}
+
+\exo{8}{[Compilateur] if / while dans TON langage}{expert}
+Ajoute la syntaxe \cd{if}/\cd{while} et génère les bons sauts (réutilise la semaine 2). Compile et exécute une \textbf{factorielle écrite dans ton propre langage}. Là, tu as bouclé tout le pilier.
+
+\indice{Piège : à la génération, tu dois calculer l'adresse de saut alors que le corps n'est pas encore généré. Solution : émets un saut \og{} à trou \fg{} puis reviens corriger l'adresse --- c'est le backpatching, ce que font les vrais compilateurs.}
+
+\exo{9}{[Pont] La teinte dans TA machine}{expert}
+Ajoute deux opcodes : \cd{READ} (empile une valeur venue de l'extérieur --- l'équivalent d'\cd{input()}) et \cd{EVAL} (consomme le sommet --- un puits dangereux). Puis fais porter à \textbf{chaque valeur de la VM} un drapeau : \textbf{propre} ou \textbf{teintée}. \cd{READ} produit du teinté ; toute opération (\cd{ADD}, \cd{MUL}\ldots{}) dont une entrée est teintée produit un résultat teinté ; \cd{STORE}/\cd{LOAD} transportent le drapeau. \cd{EVAL} sur une valeur teintée $\rightarrow$ la VM refuse avec \cd{TaintError}.
+
+\attendu{EVAL après READ $\rightarrow$ TaintError ; EVAL après PUSH $\rightarrow$ ok (tests/test\_pont\_teinte.py)}
+
+\indice{Représente chaque valeur comme un couple (valeur, teinte) --- ou tiens une pile parallèle de booléens. Ce que tu viens d'écrire s'appelle du suivi de teinte dynamique : c'est exactement ce que fait un analyseur de sécurité, sauf que lui doit le deviner SANS exécuter le programme. Ce sera ton Pilier 02.}
+
+\subsection{Les tests de la semaine}
+Suppose \cd{tokenize(src)} (liste de tokens), \cd{compile\_eval(src)} (compile une expression, l'exécute, renvoie le sommet) et \cd{compile\_run(src)} (renvoie la liste des PRINT).
+\begin{Verbatim}[fontsize=\small,frame=leftline,rulecolor=\color{accent},framerule=2pt,xleftmargin=10pt]
+assert tokenize("1+2") == ["NUM:1", "PLUS", "NUM:2"]
+
+assert compile_eval("2 + 3 * 4")   == 14    # priorite respectee
+assert compile_eval("(2 + 3) * 4") == 20
+assert compile_eval("10 - 2 - 3")  == 5     # associativite a gauche
+
+assert compile_run("x = 5; print x * 2;")         == [10]
+assert compile_run("a = 3; b = 4; print a*a+b*b;")== [25]
+\end{Verbatim}
+
+\subsection{Questions --- à répondre à voix haute, sans notes}
+\begin{enumerate}[label={\color{accentdark}\bfseries Q\arabic*.},leftmargin=2.6em]
+  \item Mets côte à côte UNE instruction de ta VM et son équivalent CPython exact. Qu'est-ce qui correspond, qu'est-ce qui diffère ?
+  \item Pourquoi parser correctement \cd{2 + 3 * 4} t'oblige-t-il à séparer \og{} expression \fg{} et \og{} terme \fg{} dans ta grammaire ?
+  \item À quel moment précis ton compilateur décide-t-il de l'ordre des opérations : au tokenizing, au parsing, ou à la génération ?
+  \item Tu utilises Django/React/Node : nomme une étape de ce pipeline (lexer / parser / AST / codegen) que ces outils exécutent sans que tu la voies.
+\end{enumerate}
+
+\clearpage
+\section{Glossaire}
+Tous les mots nouveaux du cours, réunis pour un coup d'œil rapide.
+\begin{longtable}{L{4.4cm}L{10.6cm}}
+  \toprule\rowcolor{tabhead} \textbf{Terme} & \textbf{Définition} \\ \midrule \endhead
+  Machine virtuelle (VM) & Un programme qui fait semblant d'être un processeur : il lit du bytecode et l'exécute. \\
+  Bytecode & Une suite d'instructions de bas niveau, chacune ultra-simple, que la VM exécute une par une. \\
+  Opcode & Le code de l'opération d'une instruction (PUSH, ADD\ldots{}) --- le \og{} verbe \fg{}. \\
+  Opérande & L'argument d'une instruction (le nombre dans (PUSH, 3)) --- le \og{} complément \fg{}. \\
+  Pile (stack) & Brouillon de calcul en LIFO : on empile au sommet, on dépile au sommet. \\
+  LIFO & Last In, First Out : la dernière valeur posée est la première reprise. \\
+  Empiler / dépiler & Ajouter au sommet (push) / retirer le sommet (pop). \\
+  IP (pointeur d'instruction) & L'index de l'instruction en cours. ip += 1 pour avancer, ip = X pour sauter. \\
+  Fetch \,\textperiodcentered\, decode \,\textperiodcentered\, execute & Le cycle de la VM : chercher l'instruction, la décoder, l'exécuter, avancer. \\
+  Mémoire des variables & Tiroirs nommés (un dict) pour garder des valeurs, à l'inverse de la pile éphémère. \\
+  Stack underflow & Tenter de dépiler une pile vide. \\
+  Saut (jump) & Ordonner à l'IP d'aller à une autre adresse au lieu de continuer. \\
+  Adresse & La position (l'index) d'une instruction dans le programme. \\
+  Saut conditionnel & Un saut effectué seulement selon une condition (JMP\_IF\_FALSE). \\
+  Booléen & Une valeur vrai/faux ; ici 1 ou 0. \\
+  Off-by-one & Erreur d'une unité (mauvaise adresse de saut, < au lieu de <=). \\
+  Appel (call) & Sauter dans une fonction en notant l'adresse de retour. \\
+  Adresse de retour & L'endroit où revenir une fois la fonction terminée. \\
+  Frame & La fiche d'un appel : adresse de retour + variables locales de cet appel. \\
+  Variable locale & Variable qui n'existe que pendant un appel et ne se mélange pas aux autres. \\
+  Call stack & La pile des frames, distincte de la pile de calcul. \\
+  Récursion & Une fonction qui s'appelle elle-même. \\
+  Cas de base & La condition qui arrête la récursion. \\
+  Stack overflow & Trop de frames empilées (récursion trop profonde ou sans cas de base). \\
+  Compilateur & Traduit le code source en bytecode exécutable. \\
+  Interpréteur & Exécute le code (ou le bytecode) directement, sans le retraduire. \\
+  Désassembleur & Montre le bytecode d'un programme déjà compilé (module dis). \\
+  Tokenizer / lexer & Découpe le texte en tokens. \\
+  Token & Un morceau atomique du code : nombre, nom, opérateur, parenthèse. \\
+  Parser & Organise les tokens en un arbre (l'AST). \\
+  AST & Arbre syntaxique abstrait : la structure du code en arbre. \\
+  Descente récursive & Parsing par une fonction par règle de grammaire, s'appelant entre elles. \\
+  Priorité des opérateurs & $\times$ avant + : naît de la forme de l'arbre. \\
+  Génération de code & Parcourir l'AST pour produire le bytecode. \\
+  Backpatching & Émettre un saut à trou, puis corriger son adresse une fois connue. \\
+  Teinte (taint) & Marque \og{} cette valeur vient de l'extérieur, ne pas lui faire confiance \fg{}. Se propage à travers les calculs ; un puits (EVAL) la refuse. Suivie à l'exécution ici, devinée sans exécuter au Pilier 02. \\
+  \bottomrule
+\end{longtable}

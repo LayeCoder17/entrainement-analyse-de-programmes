@@ -97,6 +97,10 @@
 \cfoot{\small\color{ink} \thepage\ \textcolor{accent}{/}\ \pageref*{LastPage}}
 \renewcommand{\headrule}{{\color{accent}\hrule width\headwidth height 1pt}}
 
+% Sur une ligne impossible à couper (chaînes d'opcodes, chemins), étirer
+% les espaces plutôt que déborder dans la marge.
+\setlength{\emergencystretch}{3em}
+
 \interfootnotelinepenalty=10000
 \widowpenalty=10000
 \displaywidowpenalty=10000
@@ -124,6 +128,37 @@
 \newcommand{\obj}{\textcolor{accentdark}{$\square$}\ }
 % Chemin de fichier
 \newcommand{\chemin}[1]{\texttt{\small #1}}
+
+% ---------- Macros du manuel (partie cours) ----------
+\usepackage{fancyvrb}
+\definecolor{gris}{RGB}{110,110,110}
+\definecolor{cfacile}{RGB}{46,140,60}
+\definecolor{cmoyenne}{RGB}{176,124,0}
+\definecolor{cdifficile}{RGB}{214,84,16}
+\definecolor{cexpert}{RGB}{122,62,196}
+% code en ligne
+\newcommand{\cd}[1]{\texttt{\small #1}}
+% mot-clé du cours (repris au glossaire)
+\newcommand{\kw}[1]{\textbf{\textcolor{accentdark}{#1}}}
+% étiquettes « en clair / techniquement »
+\newcommand{\enclair}{{\color{accentdark}\scshape\small en clair ---}}
+\newcommand{\entechnique}{{\color{gris}\scshape\small techniquement ---}}
+% badge de difficulté
+\newcommand{\badge}[2]{{\scshape\small\textcolor{#1}{#2}}}
+% en-tête d'exercice : numéro, titre, difficulté
+\newcommand{\exo}[3]{\par\medskip\noindent
+  {\tikz[baseline=(n.base)]\node[fill=tabhead,text=accentdark,inner sep=3.5pt,
+    font=\bfseries\small](n){E#1};}\ \textbf{#2}\hfill
+  \csname badge#3\endcsname\par\smallskip\noindent}
+\newcommand{\badgefacile}{\badge{cfacile}{facile}}
+\newcommand{\badgemoyenne}{\badge{cmoyenne}{moyenne}}
+\newcommand{\badgedifficile}{\badge{cdifficile}{difficile}}
+\newcommand{\badgeexpert}{\badge{cexpert}{expert}}
+% sortie attendue et indice
+\newcommand{\attendu}[1]{\par\noindent\begin{minipage}{\textwidth}
+  \small\raggedright $\hookrightarrow$ {\color{gris}attendu :}
+  \textcolor{cfacile}{\texttt{#1}}\end{minipage}\par}
+\newcommand{\indice}[1]{\noindent{\small\color{gris}\emph{Indice ---} #1}\par}
 
 \begin{document}
 
@@ -432,7 +467,7 @@ Tu as déjà l'outil de mesure : ton banc OWASP (2\,740 cas, commande
   \textbf{Quoi} & \textbf{Où} \\
   \midrule
   Ce document & \chemin{\textasciitilde/entrainement/cap/main.pdf} \\
-  Le manuel du mois 1 & \chemin{\textasciitilde/entrainement/fondations/atelier-fondations.html} \\
+  Le manuel du mois 1 & la seconde partie de \textbf{ce document} (à partir de la p.~\pageref{manuel}) \\
   Les tests officiels & \chemin{\textasciitilde/entrainement/fondations/tests/} \\
   Le terrain du mois 2 & \chemin{\textasciitilde/entrainement/analyse-de-programmes/} \\
   Lancer un test & \chemin{\textasciitilde/entrainement/.venv/bin/python -m pytest tests/test\_semaine1.py} \\
@@ -455,5 +490,7 @@ en es, pas ton humeur.}
 objectifs du mois 1 en main. Le correcteur de ce programme n'est pas un
 avis --- ce sont les tests, le banc, et \texttt{git log}.
 \end{encadre}
+
+\input{cours}
 
 \end{document}

@@ -1,6 +1,6 @@
 # Pilier 01 — Fondations (VM + compilateur)
 
-Le cours : ouvrir `atelier-fondations.html` dans le navigateur.
+Le cours : `~/entrainement/cap/main.pdf` (seconde partie — le manuel).
 
 ## Ce que TU écris (les tests l'importent — respecte ces noms)
 
