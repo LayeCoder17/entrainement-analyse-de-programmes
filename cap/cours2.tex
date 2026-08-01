@@ -1,0 +1,456 @@
+% ============================================================
+%  LE MANUEL DU MOIS 2 — L'analyse statique de teinte
+% ============================================================
+\clearpage
+\label{manueldeux}
+\begin{center}
+  {\color{accentdark}\scshape\Large le manuel du mois 2 \textcolor{accent}{---} analyse statique}\\[6pt]
+  {\color{accent}\rule{4.2cm}{2.5pt}}\\[14pt]
+  {\Huge\bfseries\color{ink} Deviner les flux\\[4pt] sans exécuter}\\[14pt]
+  \begin{minipage}{0.8\textwidth}\centering\itshape
+  Au mois 1, ta machine exécutait et suivait la teinte en direct. Maintenant
+  tu écris un programme qui lit un autre programme --- et prédit les mêmes
+  flux sans jamais le lancer. Terrain :
+  \texttt{\textasciitilde/entrainement/analyse-de-programmes/} ; tu écris
+  \texttt{teinte.py}, les tests officiels vivent dans \texttt{tests/}.
+  \end{minipage}
+\end{center}
+\vspace{4pt}
+
+\begin{encadre}
+\textbf{Le contrat d'interface} (les tests s'appuient dessus) : ton
+\texttt{teinte.py} expose \cd{trouver\_flux(source)} qui reçoit du code
+Python en chaîne et \textbf{renvoie la liste des numéros de ligne} des
+appels de puits (\cd{eval}) atteints par une valeur venue de \cd{input()}.
+Liste vide = rien à signaler. Le reste (affichage, fichiers) est ton choix.
+\end{encadre}
+
+% ============================================================
+\section{Semaine 5 --- L'AST et la propagation naïve}
+% ============================================================
+Le déclic à conquérir : \textbf{le programme est une donnée}. \cd{ast.parse}
+transforme du texte en arbre ; ton analyseur est un programme qui parcourt
+cet arbre.
+
+\begin{encadre}\textbf{\textcolor{accentdark}{LE DÉCLIC.}} Ce que ta VM
+faisait avec une valeur au bout des doigts (le drapeau de l'exercice pont),
+tu dois maintenant le \emph{prédire} en regardant seulement le texte. Tu ne
+connais plus les valeurs --- seulement les \textbf{noms} : ta question n'est
+plus « cette valeur est-elle teintée ? » mais « \textbf{cette variable
+peut-elle l'être, ici} ? ».\end{encadre}
+
+\subsection{Vocabulaire}
+\begin{tabularx}{\textwidth}{L{4.2cm}X}
+  \toprule\rowcolor{tabhead} \textbf{Terme} & \textbf{Définition} \\ \midrule
+  Source & L'endroit où une donnée non fiable entre (\cd{input()}). \\
+  Puits (sink) & L'endroit où une donnée teintée devient dangereuse (\cd{eval}). \\
+  Visiteur & Un objet qui parcourt l'arbre nœud par nœud (\cd{ast.NodeVisitor}). \\
+  Ensemble teinté & L'ensemble des NOMS de variables qui peuvent porter une
+    valeur venue d'une source, à un point du programme. \\
+  Tuer une teinte & Une réaffectation propre (\cd{x = "sûr"}) retire x de
+    l'ensemble : l'ancienne valeur est perdue. \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Les concepts}
+\subsubsection{L'ensemble des variables teintées}
+\enclair{} Tiens un carnet : « à cette ligne, qui est suspect ? ». \cd{x =
+input()} ajoute x au carnet. \cd{y = x} ajoute y (la suspicion se transmet).
+\cd{x = "constante"} \textbf{raye} x du carnet. \cd{eval(z)} : si z est dans
+le carnet, alerte.
+
+\entechnique{} Un \cd{set} de chaînes. \cd{Assign} : si la partie droite
+contient une source ou un nom déjà teinté $\rightarrow$ ajouter les cibles ;
+sinon $\rightarrow$ \textbf{les retirer} (c'est le point que tout le monde
+rate). \cd{Call} sur un puits : vérifier les arguments.
+
+\subsubsection{L'ordre du programme est sacré}
+\enclair{} Le carnet évolue ligne après ligne. Si tu lis le programme dans
+le désordre (un simple \cd{ast.walk} le fait !), ton carnet ment.
+
+\entechnique{} \cd{ast.walk} parcourt l'arbre sans respecter l'ordre
+d'exécution. Pour la semaine 5, parcours \cd{Module.body} dans l'ordre,
+instruction par instruction. (Les branches et boucles casseront cette
+approche --- c'est la semaine 6.)
+
+\subsection{Mini-projet}
+\begin{encadre}\textbf{\textcolor{accentdark}{MINI-PROJET · TEINTE-01.}}
+Fais passer les cas 1, 2, 3 et 5 du terrain (\cd{exemples/}) : direct,
+variable, chaîne de variables, et le cas piège --- \textbf{zéro alerte} sur
+la constante sûre. Puis ajoute le « tueur de teinte » : \cd{x = input()}
+puis \cd{x = "ok"} puis \cd{eval(x)} ne doit RIEN signaler.\end{encadre}
+
+\subsection{Exercices}
+\exo{1}{Regarde l'arbre}{facile}
+\cd{ast.dump(ast.parse(...), indent=2)} sur les 5 cas. Dessine sur papier
+l'arbre du cas 3. Repère où vivent \cd{Assign}, \cd{Name}, \cd{Call}.
+\indice{C'est le microscope. Chaque nœud a .lineno --- c'est lui que tu renverras.}
+
+\exo{2}{Le cas direct}{facile}
+\cd{eval(input())} : détecte un Call de puits dont un argument est un Call
+de source. Sans variables, sans carnet.
+\attendu{trouver\_flux("eval(input())") == [1]}
+
+\exo{3}{Le carnet}{moyenne}
+Ajoute l'ensemble teinté et le suivi des \cd{Assign}. Cas 2 et 3 verts.
+\indice{Écris d'abord estTeinte(expr, carnet) : Call source -> vrai ; Name dans le carnet -> vrai ; BinOp -> l'un des deux côtés.}
+
+\exo{4}{Le tueur de teinte}{moyenne}
+\cd{x = input()} puis \cd{x = "ok"} : x sort du carnet. C'est ce qui rend le
+cas 5 correct \emph{par principe}, pas par chance.
+\attendu{trouver\_flux("x=input()\textbackslash nx='ok'\textbackslash neval(x)") == []}
+
+\exo{5}{Ton propre piège}{difficile}
+Écris 3 cas de test que TU inventes : un vrai flux tordu qui doit alerter,
+un faux ami qui ne doit pas, un cas limite. Ajoute-les à tes tests.
+\indice{Savoir écrire le test qui te piège EST la compétence. Exemples : eval("x") --- une CHAÎNE "x", pas la variable ; y = x avant que x soit teinté.}
+
+\subsection{Les tests de la semaine}
+\cd{\textasciitilde/entrainement/.venv/bin/python -m pytest tests/test\_semaine5.py}
+
+\subsection{Questions --- à voix haute, sans notes}
+\begin{enumerate}[label={\color{accentdark}\bfseries Q\arabic*.},leftmargin=2.6em]
+  \item Pourquoi \cd{ast.walk} est-il un piège pour cette analyse, alors
+    qu'il semblait suffire au premier exercice ?
+  \item Que doit faire une réaffectation propre sur ton carnet, et quel
+    faux positif produit un analyseur qui l'oublie ?
+  \item Ton carnet contient des \emph{noms}, pas des \emph{valeurs} :
+    donne un programme où cette différence rend ton analyse imprécise.
+\end{enumerate}
+
+% ============================================================
+\section{Semaine 6 --- Le graphe de flot de contrôle}
+% ============================================================
+
+\begin{encadre}\textbf{\textcolor{accentdark}{LE DÉCLIC.}} \cd{if} et
+\cd{while} cassent la lecture ligne à ligne : le programme n'est plus une
+liste, c'est un \textbf{graphe}. Et comme tu ne sais pas quelle branche
+sera prise, tu dois garder \textbf{les deux mondes} : au point de jonction,
+une variable est suspecte si \emph{au moins une} branche la rend suspecte.
+C'est la \textbf{sur-approximation} --- rater est interdit, trop signaler
+est le prix.\end{encadre}
+
+\subsection{Vocabulaire}
+\begin{tabularx}{\textwidth}{L{4.2cm}X}
+  \toprule\rowcolor{tabhead} \textbf{Terme} & \textbf{Définition} \\ \midrule
+  Bloc de base & Une suite d'instructions sans saut ni cible de saut :
+    exécutée d'un bloc, tout entier. \\
+  Arête & « Après ce bloc, l'exécution PEUT aller là. » \\
+  Jonction (join) & Le bloc où plusieurs chemins se retrouvent (après un
+    if/else). \\
+  Union au join & carnet(join) = carnet(branche vraie) $\cup$
+    carnet(branche fausse). \\
+  Arête arrière & L'arête d'une boucle qui remonte vers sa condition ---
+    celle qui va tout compliquer. \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Les concepts}
+\subsubsection{Pourquoi la version linéaire ment}
+\enclair{} \cd{if c: x = input()} / \cd{else: x = "ok"} puis \cd{eval(x)} :
+en lisant ligne à ligne, la dernière affectation vue est « ok » et tu
+conclus que tout va bien. Faux : au moment d'\cd{eval}, x est peut-être
+passé par l'autre branche.
+
+\entechnique{} Il faut analyser \textbf{chaque branche séparément} depuis le
+même carnet d'entrée, puis \textbf{unir} les deux carnets de sortie. Un
+nettoyage ne compte que s'il a lieu sur \textbf{tous} les chemins.
+
+\subsubsection{Construire le graphe}
+\enclair{} Découpe le programme en blocs (les bouts sans bifurcation), et
+relie-les par des flèches « peut continuer ici ».
+
+\entechnique{} Depuis l'AST : une suite d'instructions simples = un bloc ;
+\cd{If} = arêtes vers bloc-vrai et bloc-faux, qui convergent vers le bloc
+suivant ; \cd{While} = arête vers le corps, arête du corps qui REMONTE vers
+la condition, arête de sortie. Représentation : \cd{\{id: (instructions,
+successeurs)\}}.
+
+\subsection{Mini-projet}
+\begin{encadre}\textbf{\textcolor{accentdark}{MINI-PROJET · TEINTE-02.}}
+Construis le CFG (affiche-le : blocs et arêtes) pour if/else et while.
+Branche l'analyse dessus pour les \cd{if} : union au join. Le while, tu vas
+le tenter --- et découvrir qu'un seul passage ne suffit pas. \textbf{Note
+précisément où ça casse} : c'est le sujet de la semaine 7.\end{encadre}
+
+\subsection{Exercices}
+\exo{1}{Blocs d'une suite}{facile}
+Un programme sans if : ton CFG doit faire UN bloc. Avec un if/else : quatre
+(avant, vrai, faux, après) et les bonnes arêtes.
+\exo{2}{L'union au join}{moyenne}
+\cd{if c: x = input()} / \cd{else: x = 1} / \cd{eval(x)} $\rightarrow$
+alerte (un chemin suffit).
+\attendu{une alerte sur le eval --- le chemin sûr ne sauve pas}
+\exo{3}{Le nettoyage partiel}{difficile}
+\cd{x = input()} ; \cd{if c: x = "ok"} ; \cd{eval(x)} $\rightarrow$ alerte
+(nettoyé sur UN chemin seulement). Puis nettoie dans les DEUX branches
+$\rightarrow$ zéro alerte.
+\indice{C'est LE test qui sépare une vraie analyse d'un grep. Si tes deux cas passent, ta jonction est juste.}
+\exo{4}{L'arête arrière}{difficile}
+\cd{x = 1} ; \cd{while c: eval(x); x = input()} --- au premier tour x est
+propre, au deuxième il est teinté. Ton analyse à un seul passage le rate.
+Écris ce cas, constate l'échec, explique-le par écrit en 3 lignes.
+\indice{Ne corrige PAS encore. Le but de cet exercice est de te faire toucher le mur --- la semaine 7 est la porte.}
+
+\subsection{Les tests de la semaine}
+\cd{\textasciitilde/entrainement/.venv/bin/python -m pytest tests/test\_semaine6.py}
+
+\subsection{Questions --- à voix haute, sans notes}
+\begin{enumerate}[label={\color{accentdark}\bfseries Q\arabic*.},leftmargin=2.6em]
+  \item Pourquoi union et pas intersection au join ? Que raterait une
+    analyse qui prend l'intersection ?
+  \item Donne un programme où ta sur-approximation signale un flux qui ne
+    peut jamais arriver à l'exécution. Pourquoi est-ce le bon compromis
+    pour une gate de sécurité ?
+  \item Qu'est-ce qu'une arête arrière, et pourquoi un seul passage
+    d'analyse ne lui suffit pas ?
+\end{enumerate}
+
+% ============================================================
+\section{Semaine 7 --- La liste de travail et le point fixe}
+% ============================================================
+
+\begin{encadre}\textbf{\textcolor{accentdark}{LE DÉCLIC --- la semaine
+décisive.}} Tu ne peux pas savoir combien de tours fera une boucle. Mais tu
+n'en as pas besoin : \textbf{recalcule chaque bloc tant que son entrée
+change ; quand plus rien ne change nulle part, arrête}. Cet état stable est
+le \textbf{point fixe}, et il est correct pour TOUS les tours possibles à
+la fois. La teinte ne fait que s'ajouter (elle ne s'invente pas de
+disparition) et les variables sont en nombre fini --- donc ça termine,
+toujours. C'est l'idée centrale de toute l'analyse statique.\end{encadre}
+
+\subsection{Vocabulaire}
+\begin{tabularx}{\textwidth}{L{4.2cm}X}
+  \toprule\rowcolor{tabhead} \textbf{Terme} & \textbf{Définition} \\ \midrule
+  entrée(b) / sortie(b) & Le carnet à l'entrée d'un bloc = union des
+    sorties de ses prédécesseurs ; sa sortie = effet du bloc sur son
+    entrée. \\
+  Fonction de transfert & « L'effet du bloc » : ce que ses instructions
+    ajoutent ou retirent du carnet. \\
+  Liste de travail & La file des blocs à (re)calculer. Un bloc dont la
+    sortie change y remet tous ses successeurs. \\
+  Point fixe & L'état où recalculer ne change plus rien, nulle part. \\
+  Monotonie & Le transfert ne fait jamais « rétrécir sans raison » : plus
+    d'entrée $\Rightarrow$ pas moins de sortie. C'est elle qui garantit la
+    terminaison. \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Les concepts}
+\subsubsection{L'algorithme, en cinq lignes}
+\enclair{} Mets tous les blocs dans la file. Prends-en un : recalcule son
+entrée (union des sorties des prédécesseurs), applique son effet. Si sa
+sortie a changé, remets ses successeurs dans la file. File vide = fini.
+
+\entechnique{} \cd{while worklist: b = worklist.pop(); in\_b =
+union(out[p] for p in pred[b]); nouveau = transfert(b, in\_b); if nouveau
+!= out[b]: out[b] = nouveau; worklist |= succ[b]}. L'arête arrière remet
+la condition de boucle dans la file --- c'est exactement ce qui répare la
+semaine 6.
+
+\subsubsection{Pourquoi ça termine, toujours}
+\enclair{} Le carnet de chaque bloc ne peut que grossir, et il ne peut pas
+grossir au-delà de « toutes les variables du programme ». Une quantité qui
+monte et qui a un plafond finit par s'arrêter.
+
+\entechnique{} Les états forment un ordre (l'inclusion d'ensembles), le
+transfert est monotone, la hauteur est finie ($\leq$ nombre de variables) :
+la suite des états est croissante et bornée $\rightarrow$ stationnaire.
+C'est ta première preuve de terminaison --- écris-la avec tes mots dans ta
+note de la semaine.
+
+\subsection{Mini-projet}
+\begin{encadre}\textbf{\textcolor{accentdark}{MINI-PROJET · TEINTE-03.}}
+Remplace ton passage unique par la liste de travail. Le cas de la semaine
+6 (\cd{while c: eval(x); x = input()}) doit maintenant alerter. Ajoute un
+compteur d'itérations et affiche-le : constate qu'il reste petit même sur
+des programmes tordus.\end{encadre}
+
+\subsection{Exercices}
+\exo{1}{Le transfert isolé}{moyenne}
+Écris \cd{transfert(bloc, carnet)} pur (sans effet de bord) et teste-le
+seul sur 3 blocs à la main.
+\exo{2}{La boucle qui teinte au 2\up{e} tour}{difficile}
+Le cas E4 de la semaine 6 passe au vert. Trace les itérations : écris,
+tour par tour, le carnet de chaque bloc jusqu'à stabilité.
+\attendu{le eval de la boucle est signalé ; la trace montre 2 passages sur le corps}
+\exo{3}{Boucles imbriquées}{difficile}
+\cd{while a: while b: ...} avec une teinte née au fond. Vérifie que le
+point fixe la fait remonter partout où elle peut aller.
+\exo{4}{La preuve}{moyenne}
+Écris en 5 lignes, avec tes mots, pourquoi ton algorithme termine. Sans
+« ça marche » : avec l'argument croissant + borné.
+\indice{Si tu n'y arrives pas, c'est que le concept n'est pas acquis --- relis, c'est LA question d'entretien du domaine.}
+\exo{5}{Le pire cas}{expert}
+Construis un programme qui force le plus d'itérations possible (chaîne de
+n variables teintées en cascade dans une boucle). Mesure : le nombre
+d'itérations grandit comment avec n ?
+
+\subsection{Les tests de la semaine}
+\cd{\textasciitilde/entrainement/.venv/bin/python -m pytest tests/test\_semaine7.py}
+
+\subsection{Questions --- à voix haute, sans notes}
+\begin{enumerate}[label={\color{accentdark}\bfseries Q\arabic*.},leftmargin=2.6em]
+  \item Explique le point fixe à quelqu'un qui n'a jamais codé, en une
+    image (thermostat, rumeur qui se propage, peu importe --- la tienne).
+  \item Pourquoi la monotonie est-elle indispensable ? Invente un
+    transfert non monotone et montre qu'il peut osciller sans fin.
+  \item Quel rôle exact joue l'arête arrière dans la liste de travail ?
+\end{enumerate}
+
+% ============================================================
+\section{Semaine 8 --- L'inter-procédural}
+% ============================================================
+
+\begin{encadre}\textbf{\textcolor{accentdark}{LE DÉCLIC.}} \cd{eval(passe(x))}
+--- la teinte traverse un appel. Inliner toutes les fonctions explose ;
+la bonne idée est le \textbf{résumé} : analyser \cd{passe} UNE fois pour
+répondre « si son argument est teinté, son retour l'est-il ? », puis
+appliquer ce résumé à chaque site d'appel. C'est le cas 4 du terrain ---
+celui qui sépare un jouet d'un analyseur.\end{encadre}
+
+\subsection{Vocabulaire}
+\begin{tabularx}{\textwidth}{L{4.2cm}X}
+  \toprule\rowcolor{tabhead} \textbf{Terme} & \textbf{Définition} \\ \midrule
+  Graphe d'appels & Qui appelle qui. \\
+  Résumé & Pour une fonction : quels paramètres teintés rendent le retour
+    teinté --- calculé une fois, appliqué partout. \\
+  Paramètre formel / effectif & \cd{a} dans \cd{def passe(a)} /
+    \cd{x} dans \cd{passe(x)}. \\
+  Fonction assainissante & Une fonction dont le retour est propre quoi
+    qu'on lui donne (\cd{return 42}) : son résumé coupe la teinte. \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Les concepts}
+\subsubsection{Le résumé, et comment le calculer}
+\enclair{} Pour chaque fonction, pose la question en laboratoire :
+« je marque ton argument comme suspect --- ton retour l'est-il ? ».
+La réponse (oui/non, par paramètre) est sa fiche. Aux sites d'appel,
+tu lis la fiche au lieu de re-analyser la fonction.
+
+\entechnique{} Analyse le corps de la fonction avec ton moteur de la
+semaine 7, en initialisant le carnet à \cd{\{a\}} (le paramètre supposé
+teinté). Si une valeur teintée atteint un \cd{return} $\rightarrow$ le
+résumé dit « propage ». Au site d'appel : \cd{passe(x)} est teinté ssi
+x l'est ET le résumé propage.
+
+\subsection{Mini-projet}
+\begin{encadre}\textbf{\textcolor{accentdark}{MINI-PROJET · TEINTE-04.}}
+Le cas 4 du terrain passe au vert. Puis : deux niveaux
+(\cd{eval(f(g(x)))}), et une fonction assainissante (\cd{return 0}) qui
+NE déclenche PAS d'alerte. Les 5 cas du terrain sont alors tous corrects
+--- lance \cd{pytest} sur tout.\end{encadre}
+
+\subsection{Exercices}
+\exo{1}{Le graphe d'appels}{moyenne}
+Construis \cd{\{fonction: [fonctions appelées]\}} depuis l'AST.
+\exo{2}{Le résumé de passe}{difficile}
+\cd{def passe(a): return a} $\rightarrow$ propage. \cd{def sur(a): return
+0} $\rightarrow$ coupe. Vérifie les deux.
+\attendu{cas 4 du terrain : alerte ; le même avec sur() : rien}
+\exo{3}{Deux niveaux}{difficile}
+\cd{eval(f(g(x)))} avec x teinté, f et g qui propagent.
+\exo{4}{La récursion entre fonctions}{expert}
+\cd{f} appelle \cd{g} qui appelle \cd{f}. Ton calcul de résumés doit
+lui-même... atteindre un point fixe. Réutilise l'idée de la semaine 7 au
+niveau des fonctions.
+\indice{Même recette : (re)calcule les résumés tant qu'ils changent. La semaine 7 t'a donné un marteau --- ceci est un clou de plus.}
+
+\subsection{Les tests de la semaine}
+\cd{\textasciitilde/entrainement/.venv/bin/python -m pytest tests/test\_semaine8.py}
+
+\subsection{Questions --- à voix haute, sans notes}
+\begin{enumerate}[label={\color{accentdark}\bfseries Q\arabic*.},leftmargin=2.6em]
+  \item Pourquoi un résumé plutôt qu'inliner les fonctions ? Donne le cas
+    où l'inlining explose.
+  \item Ton résumé ignore le contexte d'appel (qui appelle, avec quoi).
+    Construis un programme où ça produit un faux positif.
+  \item En quoi le calcul des résumés récursifs est-il « la semaine 7 à
+    l'étage au-dessus » ?
+\end{enumerate}
+
+% ============================================================
+\section{Semaine 9 --- Assainisseurs, attributs, alias}
+% ============================================================
+
+\begin{encadre}\textbf{\textcolor{accentdark}{LE DÉCLIC.}} Un analyseur qui
+ne sait pas qu'\cd{int(x)} rend x inoffensif pour \cd{eval} crie tout le
+temps --- c'est exactement la maladie de tes 57,8\,\% de faux positifs.
+Cette semaine tu apprends à \textbf{couper} la teinte proprement, et à
+choisir en conscience ton grain de précision sur les objets et les alias.
+Quand tu ne sais pas : sur-approxime, et sache que tu le fais.\end{encadre}
+
+\subsection{Vocabulaire}
+\begin{tabularx}{\textwidth}{L{4.2cm}X}
+  \toprule\rowcolor{tabhead} \textbf{Terme} & \textbf{Définition} \\ \midrule
+  Assainisseur & Un appel déclaré sûr pour un puits donné (\cd{int} pour
+    \cd{eval}) : il coupe la teinte. \\
+  Alias & Deux noms pour la même valeur (\cd{b = a}) : teinter l'un après
+    coup, c'est (peut-être) teinter l'autre. \\
+  Grain objet & Décision de précision : un attribut teinté
+    (\cd{o.champ}) rend l'objet ENTIER teinté --- imprécis mais sûr. \\
+  Faux positif / faux négatif & Alerte à tort / silence à tort. Pour une
+    gate : le faux négatif est le péché mortel. \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{Les concepts}
+\subsubsection{L'assainisseur est une politique, pas une magie}
+\enclair{} « Sûr » dépend du puits : \cd{int(x)} est sûr pour \cd{eval},
+pas pour tout. Ta liste d'assainisseurs est une décision documentée, pas
+une évidence.
+
+\entechnique{} \cd{ASSAINISSEURS = \{"int", "float"\}} : un \cd{Call} vers
+l'un d'eux est propre quel que soit son argument. C'est le patron exact du
+mois 3 : chaque entrée de cette liste devra être \emph{défendable devant
+un tiers}.
+
+\subsubsection{Le grain : là où l'honnêteté se joue}
+\enclair{} Tu pourrais suivre chaque champ de chaque objet --- et y passer
+l'année. Le métier consiste à choisir un grain plus gros, ET à savoir dire
+lequel : « un attribut teinté = objet teinté » est imprécis, mais jamais
+dangereux.
+
+\entechnique{} \cd{o.champ = input()} $\rightarrow$ teinte le nom \cd{o}
+entier. \cd{b = a} avec a teinté $\rightarrow$ b teinté (copie du statut au
+moment de l'affectation --- les vrais alias mutables sont hors périmètre,
+note-le comme limite connue).
+
+\subsection{Mini-projet}
+\begin{encadre}\textbf{\textcolor{accentdark}{MINI-PROJET · TEINTE-05.}}
+Intègre les assainisseurs, les attributs au grain objet, les alias par
+copie. Relance TOUS les tests depuis la semaine 5 (protocole du dimanche,
+version motorisée). Puis écris ta \textbf{fiche de limites connues} : 5
+lignes, honnêtes --- elle ira telle quelle dans la note du mois 3.\end{encadre}
+
+\subsection{Exercices}
+\exo{1}{int() coupe}{moyenne}
+\cd{eval(int(input()))} $\rightarrow$ rien. \cd{eval(str(input()))}
+$\rightarrow$ alerte (str ne rend rien inoffensif pour eval).
+\attendu{int : silence ; str : alerte}
+\exo{2}{L'attribut}{moyenne}
+\cd{o.champ = input()} puis \cd{eval(o.autre)} $\rightarrow$ alerte (grain
+objet, assumé).
+\exo{3}{L'alias}{difficile}
+\cd{a = input()} ; \cd{b = a} ; \cd{a = "ok"} ; \cd{eval(b)} $\rightarrow$
+alerte (b garde le statut pris à la copie).
+\exo{4}{Ta première mesure}{expert}
+Prends 20 fichiers du banc OWASP (catégorie injection), fais tourner ton
+analyseur, compte à la main vrais/faux positifs. C'est la répétition
+générale du mois 3.
+\indice{Le corpus vit déjà chez toi : la commande banc\_owasp du produit sait le cloner. Ne vise pas un score --- vise un comptage honnête.}
+
+\subsection{Les tests de la semaine}
+\cd{\textasciitilde/entrainement/.venv/bin/python -m pytest tests/test\_semaine9.py}
+--- puis \textbf{tous} les tests du pilier, d'un coup.
+
+\subsection{Questions --- à voix haute, sans notes}
+\begin{enumerate}[label={\color{accentdark}\bfseries Q\arabic*.},leftmargin=2.6em]
+  \item Pourquoi la liste d'assainisseurs dépend-elle du puits ? Donne un
+    appel sûr pour \cd{eval} mais dangereux pour une requête SQL.
+  \item Défends le grain objet devant un client : pourquoi son imprécision
+    est-elle le bon choix pour une gate ?
+  \item Récite ta fiche de limites connues. Laquelle attaquerais-tu en
+    premier au trimestre suivant, et pourquoi ?
+\end{enumerate}

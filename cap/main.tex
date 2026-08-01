@@ -2,7 +2,7 @@
 %  LE CAP — Programme d'entraînement sur trois mois
 %  Fondations de l'informatique par la construction :
 %  machine virtuelle, compilateur, analyse de programmes
-%  Version 1.1 — Août 2026 (ajout de la carte des piliers)
+%  Version 1.2 — Août 2026 (carte des piliers + manuel du mois 2)
 %  Compilation : ~/.local/bin/tectonic main.tex
 %  Design system : WOMMAT — blanc, accent orange, texte noir
 % ============================================================
@@ -93,7 +93,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \lhead{\small\scshape\color{ink} le cap --- entraînement trois mois}
-\rhead{\small\color{accentdark}\bfseries v1.1}
+\rhead{\small\color{accentdark}\bfseries v1.2}
 \cfoot{\small\color{ink} \thepage\ \textcolor{accent}{/}\ \pageref*{LastPage}}
 \renewcommand{\headrule}{{\color{accent}\hrule width\headwidth height 1pt}}
 
@@ -158,7 +158,7 @@
 \newcommand{\attendu}[1]{\par\smallskip\noindent\begin{minipage}{\textwidth}
   \small\raggedright $\hookrightarrow$ {\color{gris}attendu :}
   \textcolor{cfacile}{\texttt{#1}}\end{minipage}\par}
-\newcommand{\indice}[1]{\noindent{\small\color{gris}\emph{Indice ---} #1}\par}
+\newcommand{\indice}[1]{\par\smallskip\noindent{\small\color{gris}\emph{Indice ---} #1}\par}
 
 \begin{document}
 
@@ -204,7 +204,7 @@
 
   \vfill
   \noindent\begin{tabular}{@{}l@{\hspace{1.4cm}}l@{}}
-    {\color{accentdark}\bfseries VERSION} & 1.1 \\[2pt]
+    {\color{accentdark}\bfseries VERSION} & 1.2 \\[2pt]
     {\color{accentdark}\bfseries PÉRIODE} & 1\up{er} août $\rightarrow$ 31 octobre 2026 \\[2pt]
     {\color{accentdark}\bfseries RYTHME} & 3\,h par jour, 6 jours sur 7 \\[2pt]
     {\color{accentdark}\bfseries CORRECTEUR} & Les tests et le banc OWASP --- jamais une impression \\[2pt]
@@ -467,10 +467,14 @@ exécuter} --- toute la difficulté et toute la valeur sont là. Le terrain
   \bottomrule
 \end{tabularx}
 
+Le manuel détaillé de ce mois --- semaine par semaine, avec ses exercices et
+ses tests --- est la troisième partie de ce document (p.~\pageref{manueldeux}).
+
 \subsection{Objectifs à vérifier le 5 octobre}
 
 \begin{itemize}[leftmargin=1.6em]
-  \item[\obj] Les cinq cas d'épreuve corrects --- dont le cas 5, le piège :
+  \item[\obj] Les tests des semaines 5 à 9 verts
+    (\chemin{analyse-de-programmes/tests/}) --- dont le cas 5, le piège :
     \textbf{zéro faux positif} sur la constante sûre.
   \item[\obj] Ton analyseur survit à : réaffectation, branches
     \texttt{if}/\texttt{else}, boucle \texttt{while}, deux fonctions
@@ -557,5 +561,6 @@ avis --- ce sont les tests, le banc, et \texttt{git log}.
 \end{encadre}
 
 \input{cours}
+\input{cours2}
 
 \end{document}

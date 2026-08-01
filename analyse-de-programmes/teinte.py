@@ -1,12 +1,17 @@
-"""Analyseur de teinte — exercice 1.
+"""Analyseur de teinte — Pilier 02 (manuel du mois 2 : cap/main.pdf).
 
 But : signaler toute valeur issue de input() qui atteint eval().
 
-Usage :
+Contrat d'interface (les tests officiels s'appuient dessus) :
+    trouver_flux(source: str) -> list[int]
+        reçoit du code Python en chaîne, renvoie la liste TRIÉE des numéros
+        de ligne des eval atteints par une valeur d'input(). Vide = rien.
+
+Usage en ligne de commande :
     python3 teinte.py exemples/cas2_variable.py
 
-Sortie attendue : une ligne par flux trouvé, avec le numéro de ligne du eval fautif.
-Le fichier cas5_sur.py ne doit RIEN produire.
+Les tests, semaine par semaine :
+    ~/entrainement/.venv/bin/python -m pytest tests/test_semaine5.py
 """
 
 import ast
