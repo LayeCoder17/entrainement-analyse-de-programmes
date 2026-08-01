@@ -2,7 +2,7 @@
 %  LE CAP — Programme d'entraînement sur trois mois
 %  Fondations de l'informatique par la construction :
 %  machine virtuelle, compilateur, analyse de programmes
-%  Version 1.0 — Août 2026
+%  Version 1.1 — Août 2026 (ajout de la carte des piliers)
 %  Compilation : ~/.local/bin/tectonic main.tex
 %  Design system : WOMMAT — blanc, accent orange, texte noir
 % ============================================================
@@ -93,7 +93,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \lhead{\small\scshape\color{ink} le cap --- entraînement trois mois}
-\rhead{\small\color{accentdark}\bfseries v1.0}
+\rhead{\small\color{accentdark}\bfseries v1.1}
 \cfoot{\small\color{ink} \thepage\ \textcolor{accent}{/}\ \pageref*{LastPage}}
 \renewcommand{\headrule}{{\color{accent}\hrule width\headwidth height 1pt}}
 
@@ -204,7 +204,7 @@
 
   \vfill
   \noindent\begin{tabular}{@{}l@{\hspace{1.4cm}}l@{}}
-    {\color{accentdark}\bfseries VERSION} & 1.0 \\[2pt]
+    {\color{accentdark}\bfseries VERSION} & 1.1 \\[2pt]
     {\color{accentdark}\bfseries PÉRIODE} & 1\up{er} août $\rightarrow$ 31 octobre 2026 \\[2pt]
     {\color{accentdark}\bfseries RYTHME} & 3\,h par jour, 6 jours sur 7 \\[2pt]
     {\color{accentdark}\bfseries CORRECTEUR} & Les tests et le banc OWASP --- jamais une impression \\[2pt]
@@ -232,10 +232,75 @@ Un développeur qui a fait cela n'est plus un intégrateur : il comprend la
 couche d'en dessous et il l'a prouvé. C'est la fondation du niveau mondial
 --- pas le niveau mondial lui-même : cela, c'est deux à trois ans de ce
 régime. Trois mois donnent \textbf{un pilier entier en profondeur} et la
-méthode pour conquérir les autres (systèmes, réseau, bases de données ---
-qui viendront après, avec la même méthode).
+méthode pour conquérir les autres. La carte complète des piliers, et la place
+exacte de ce trimestre dedans, est en section~\ref{sec:carte}.
 
 % ============================================================
+\section{La carte des piliers --- où ce trimestre s'inscrit}\label{sec:carte}
+
+Être au top en DevSecOps ne demande pas de tout savoir : cela demande
+\textbf{cinq piliers}, chacun conquis de la même façon --- construire la
+couche d'en dessous, se faire corriger par des tests, mesurer. Voici la
+carte ; ce document couvre le premier trimestre.
+
+\begin{tabularx}{\textwidth}{L{2.9cm}L{4.6cm}X}
+  \toprule\rowcolor{tabhead}
+  \textbf{Pilier} & \textbf{Ce qu'on construit} & \textbf{Pourquoi c'est une base du métier} \\
+  \midrule
+  1. Exécution & Une VM, la pile, la mémoire, un compilateur &
+    Comprendre ce qu'\emph{est} une injection ou un débordement --- pas le réciter. \\
+  2. Systèmes / Linux & Un shell, puis un \textbf{mini-conteneur} écrit à
+    la main (namespaces, cgroups) &
+    Docker, Kubernetes, les runners CI \textbf{sont} cela. L'outil n\up{o}~1
+    du métier, démystifié pour de bon. \\
+  3. Réseau & Un serveur HTTP depuis les sockets ; suivre une poignée de
+    main TLS octet par octet &
+    Webhooks, proxys, certificats, scans --- le quotidien du DevSecOps. \\
+  4. Crypto appliquée & Hachage, symétrique / asymétrique, JWT, ce que
+    fait réellement Fernet &
+    Secrets, jetons, signatures : le cœur du « Sec ». Tissée dans chaque
+    trimestre, pas un bloc à part. \\
+  5. Analyse de programmes & Un analyseur statique de teinte, mesuré &
+    \textbf{Spécialisation}, pas une base : la plupart des DevSecOps
+    \emph{utilisent} les analyseurs ; toi, tu sauras les \emph{écrire}. \\
+  \bottomrule
+\end{tabularx}
+
+\subsection{La séquence sur 18 mois}
+
+\begin{tabularx}{\textwidth}{L{3.6cm}L{4.3cm}X}
+  \toprule\rowcolor{tabhead}
+  \textbf{Trimestre} & \textbf{Piliers} & \textbf{Livrable qui prouve} \\
+  \midrule
+  \textbf{T1 --- ce document} \newline août--oct.~2026 &
+    1 (exécution) + 5 (analyse) &
+    Ta VM, ton compilateur, ton analyseur mesuré sur le banc OWASP. \\
+  T2 \newline nov.~2026--janv.~2027 & 2 (systèmes) &
+    Ton shell, puis ton conteneur : un processus isolé par namespaces et
+    cgroups, lancé sans Docker. \\
+  T3 \newline févr.--avr.~2027 & 3 (réseau) &
+    Ton serveur HTTP écrit sur les sockets, servant une vraie page en TLS. \\
+  T4 \newline mai--juil.~2027 & 4 (données) + consolidation &
+    Index, transactions, verrous --- et un audit de performance de TA
+    plateforme, chiffré. \\
+  \bottomrule
+\end{tabularx}
+
+\begin{encadre}
+\textbf{Pourquoi le pilier 5 avant les piliers 2 et 3, dans ton cas ?}
+Parce que tu n'es pas un débutant générique : la couche pratique DevSecOps,
+tu l'as déjà --- la preuve est ta plateforme (OAuth, webhooks, pipelines
+d'analyse, packaging). Ton trou \emph{mesuré} est le moteur d'analyse
+(57,8\,\% de faux positifs sur les injections), et ta spécialité
+\emph{choisie} est le pilier 5. On attaque donc là où c'est à la fois ta
+faiblesse chiffrée et ton arme produit. Un étudiant sans ce vécu ferait
+2 puis 3 d'abord.
+\end{encadre}
+
+Chaque trimestre aura son document comme celui-ci --- établi à la fin du
+précédent, objectifs mesurables et correcteur extérieur compris. On avance
+un pilier à la fois, et chaque pilier se termine par une preuve.
+
 \section{Ce que ces trois mois t'apprennent}
 % ============================================================
 
