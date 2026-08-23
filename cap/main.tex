@@ -2,7 +2,7 @@
 %  LE CAP — Programme d'entraînement sur trois mois
 %  Fondations de l'informatique par la construction :
 %  machine virtuelle, compilateur, analyse de programmes
-%  Version 1.2 — Août 2026 (carte des piliers + manuel du mois 2)
+%  Version 1.3 — Août 2026 (calendrier recalé : départ réel le 11 août)
 %  Compilation : ~/.local/bin/tectonic main.tex
 %  Design system : WOMMAT — blanc, accent orange, texte noir
 % ============================================================
@@ -93,7 +93,7 @@
 \pagestyle{fancy}
 \fancyhf{}
 \lhead{\small\scshape\color{ink} le cap --- entraînement trois mois}
-\rhead{\small\color{accentdark}\bfseries v1.2}
+\rhead{\small\color{accentdark}\bfseries v1.3}
 \cfoot{\small\color{ink} \thepage\ \textcolor{accent}{/}\ \pageref*{LastPage}}
 \renewcommand{\headrule}{{\color{accent}\hrule width\headwidth height 1pt}}
 
@@ -204,8 +204,8 @@
 
   \vfill
   \noindent\begin{tabular}{@{}l@{\hspace{1.4cm}}l@{}}
-    {\color{accentdark}\bfseries VERSION} & 1.2 \\[2pt]
-    {\color{accentdark}\bfseries PÉRIODE} & 1\up{er} août $\rightarrow$ 31 octobre 2026 \\[2pt]
+    {\color{accentdark}\bfseries VERSION} & 1.3 \\[2pt]
+    {\color{accentdark}\bfseries PÉRIODE} & 11 août $\rightarrow$ 10 novembre 2026 \\[2pt]
     {\color{accentdark}\bfseries RYTHME} & 3\,h par jour, 6 jours sur 7 \\[2pt]
     {\color{accentdark}\bfseries CORRECTEUR} & Les tests et le banc OWASP --- jamais une impression \\[2pt]
     {\color{accentdark}\bfseries RÉVISION} & Le 31 de chaque mois, objectifs en main \\
@@ -222,7 +222,7 @@
 % ============================================================
 
 \begin{encadre}
-\textbf{Le 31 octobre 2026}, tu as construit une \textbf{machine virtuelle},
+\textbf{Le 10 novembre 2026}, tu as construit une \textbf{machine virtuelle},
 son \textbf{compilateur}, puis un \textbf{moteur d'analyse statique de
 teinte} --- et ce moteur est \textbf{mesuré sur le banc OWASP} (2\,740 cas),
 chiffres à l'appui, prêt à corroborer Semgrep dans ta propre plateforme.
@@ -272,7 +272,7 @@ carte ; ce document couvre le premier trimestre.
   \toprule\rowcolor{tabhead}
   \textbf{Trimestre} & \textbf{Piliers} & \textbf{Livrable qui prouve} \\
   \midrule
-  \textbf{T1 --- ce document} \newline août--oct.~2026 &
+  \textbf{T1 --- ce document} \newline août--nov.~2026 &
     1 (exécution) + 5 (analyse) &
     Ta VM, ton compilateur, ton analyseur mesuré sur le banc OWASP. \\
   T2 \newline nov.~2026--janv.~2027 & 2 (systèmes) &
@@ -399,7 +399,7 @@ seniors des autres : \textbf{affirmer avec des chiffres}.
 \end{tabularx}
 
 % ============================================================
-\section{Mois 1 --- Août : la machine et son langage}
+\section{Mois 1 (11 août -- 10 sept.) : la machine et son langage}
 % ============================================================
 
 Le manuel : \chemin{\textasciitilde/entrainement/fondations/atelier-fondations.html}
@@ -411,18 +411,18 @@ Le manuel : \chemin{\textasciitilde/entrainement/fondations/atelier-fondations.h
   \toprule\rowcolor{tabhead}
   \textbf{Semaine} & \textbf{Tu construis} & \textbf{Fini quand} \\
   \midrule
-  S1 (1--8 août) & La pile et la boucle fetch--décode--exécute &
+  S1 (11--18 août) & La pile et la boucle fetch--décode--exécute &
     \chemin{test\_semaine1} vert \\
-  S2 (9--15) & Les sauts : if, boucles, garde-fou anti-boucle infinie &
+  S2 (19--25) & Les sauts : if, boucles, garde-fou anti-boucle infinie &
     \chemin{test\_semaine2} vert \\
-  S3 (16--22) & Les fonctions : frames, pile d'appels, récursion &
+  S3 (26 août--1\up{er} sept.) & Les fonctions : frames, pile d'appels, récursion &
     \chemin{test\_semaine3} vert \\
-  S4 (23--31) & Tokenizer $\rightarrow$ parser $\rightarrow$ AST
+  S4 (2--10 sept.) & Tokenizer $\rightarrow$ parser $\rightarrow$ AST
     $\rightarrow$ codegen & \chemin{test\_semaine4} vert \\
   \bottomrule
 \end{tabularx}
 
-\subsection{Objectifs à vérifier le 31 août}
+\subsection{Objectifs à vérifier le 10 septembre}
 
 \begin{itemize}[leftmargin=1.6em]
   \item[\obj] Les quatre tests de semaine verts.
@@ -441,7 +441,7 @@ Le manuel : \chemin{\textasciitilde/entrainement/fondations/atelier-fondations.h
 En semaine 4, compare ton bytecode à celui de CPython avec \texttt{import dis}.
 
 % ============================================================
-\section{Mois 2 --- Septembre : l'analyse statique de teinte}
+\section{Mois 2 (11 sept. -- 15 oct.) : l'analyse statique de teinte}
 % ============================================================
 
 Le renversement : au mois 1 ta machine \emph{exécutait} et suivait la
@@ -454,15 +454,15 @@ exécuter} --- toute la difficulté et toute la valeur sont là. Le terrain
   \toprule\rowcolor{tabhead}
   \textbf{Semaine} & \textbf{Tu construis} & \textbf{Le déclic à conquérir} \\
   \midrule
-  S5 (1--7 sept.) & Parcours d'AST, propagation naïve source
+  S5 (11--17 sept.) & Parcours d'AST, propagation naïve source
     $\rightarrow$ puits & Le programme est une donnée \\
-  S6 (8--14) & Graphe de flot de contrôle : blocs, branches, boucles &
+  S6 (18--24) & Graphe de flot de contrôle : blocs, branches, boucles &
     Pourquoi la version linéaire ment \\
-  S7 (15--21) & \textbf{Liste de travail + point fixe} &
+  S7 (25 sept.--1\up{er} oct.) & \textbf{Liste de travail + point fixe} &
     \textbf{La semaine décisive du trimestre} \\
-  S8 (22--28) & Inter-procédural : graphe d'appels, résumés &
+  S8 (2--8 oct.) & Inter-procédural : graphe d'appels, résumés &
     Le contexte, et pourquoi c'est dur \\
-  S9 (29 sept.--5 oct.) & Assainisseurs, champs, alias simples &
+  S9 (9--15 oct.) & Assainisseurs, champs, alias simples &
     Quand s'arrêter de sur-approximer \\
   \bottomrule
 \end{tabularx}
@@ -470,7 +470,7 @@ exécuter} --- toute la difficulté et toute la valeur sont là. Le terrain
 Le manuel détaillé de ce mois --- semaine par semaine, avec ses exercices et
 ses tests --- est la troisième partie de ce document (p.~\pageref{manueldeux}).
 
-\subsection{Objectifs à vérifier le 5 octobre}
+\subsection{Objectifs à vérifier le 15 octobre}
 
 \begin{itemize}[leftmargin=1.6em]
   \item[\obj] Les tests des semaines 5 à 9 verts
@@ -491,7 +491,7 @@ Chapitres flot de données et treillis, au moment des semaines 6--7,
 pas avant.
 
 % ============================================================
-\section{Mois 3 --- Octobre : la mesure, puis l'arme}
+\section{Mois 3 (16 oct. -- 10 nov.) : la mesure, puis l'arme}
 % ============================================================
 
 Tu as déjà l'outil de mesure : ton banc OWASP (2\,740 cas, commande
@@ -501,19 +501,19 @@ Tu as déjà l'outil de mesure : ton banc OWASP (2\,740 cas, commande
   \toprule\rowcolor{tabhead}
   \textbf{Semaine} & \textbf{Tu fais} & \textbf{Fini quand} \\
   \midrule
-  S10 (6--12 oct.) & Porter l'analyseur sur du code réaliste ; corpus
+  S10 (16--22 oct.) & Porter l'analyseur sur du code réaliste ; corpus
     d'essai tiré du banc & Il tourne sur des fichiers entiers sans
     planter \\
-  S11 (13--19) & \textbf{Mesure} : TPR / FPR sur les catégories
+  S11 (23--29 oct.) & \textbf{Mesure} : TPR / FPR sur les catégories
     injection du banc & Un tableau de chiffres, honnête \\
-  S12 (20--26) & Améliorer LE pire faux positif récurrent, re-mesurer &
+  S12 (30 oct.--5 nov.) & Améliorer LE pire faux positif récurrent, re-mesurer &
     Le chiffre bouge, tu sais pourquoi \\
-  S13 (27--31) & Note d'ingénieur (2 pages) + prototype de corroboration
+  S13 (6--10 nov.) & Note d'ingénieur (2 pages) + prototype de corroboration
     dans la plateforme & La note est relisible par un tiers \\
   \bottomrule
 \end{tabularx}
 
-\subsection{Objectifs à vérifier le 31 octobre}
+\subsection{Objectifs à vérifier le 10 novembre}
 
 \begin{itemize}[leftmargin=1.6em]
   \item[\obj] Un tableau TPR / FPR de TON moteur face au banc, catégorie
@@ -555,7 +555,8 @@ en es, pas ton humeur.}
 
 \vspace{0.8cm}
 \begin{encadre}
-\textbf{Établi le 1\up{er} août 2026.} Prochaine révision : le 31 août,
+\textbf{Établi le 1\up{er} août 2026, recalé le 11 août} (départ réel,
+structure intacte). Prochaine révision : le 10 septembre,
 objectifs du mois 1 en main. Le correcteur de ce programme n'est pas un
 avis --- ce sont les tests, le banc, et \texttt{git log}.
 \end{encadre}
