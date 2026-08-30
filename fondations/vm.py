@@ -71,6 +71,17 @@ class VM:
                 self.stack.append(b)
                 self.stack.append(a)
             # TODO (E4) : POP, STORE, LOAD (le dict self.vars), PRINT
+            elif op == STORE:
+                a = self.stack.pop()
+                self.vars[instr[1]] = a
+            elif op == LOAD:
+                a = self.vars[instr[1]]
+                self.stack.append(a)
+            elif op == PRINT:
+                print(self.vars[instr[1]])
+                
+
+
             else:
                 raise ValueError("Opcode inconnu : " + str(op))
         return self.stack
@@ -80,9 +91,9 @@ class VM:
 
 def run(prog):
     """Exécute prog et renvoie la pile finale."""
-    prog = list(prog)  # copie pour ne pas modifier l'original
-    
-    raise NotImplementedError  # TODO
+    vm = VM(prog)
+    return vm.run()
+
 
 
 def printed(prog):
