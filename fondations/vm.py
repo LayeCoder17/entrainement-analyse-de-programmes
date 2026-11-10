@@ -26,14 +26,20 @@ class VM:
         # TODO (E4) : de quoi retenir ce que PRINT a affiché (pour printed())
         # TODO (E6) : un réglage « trace » — ta VM raconte ce qu'elle fait
 
-    # TODO (E5) : une aide pour dépiler en refusant une pile vide,
-    #             avec un message qui dit ce qui manque. Les branches
+    # TODO (E5) : pop_safe() — dépiler en refusant une pile vide, avec un
+    #             message qui dit ce qui manque. Toutes les branches
     #             ci-dessous l'appelleront au lieu de self.stack.pop().
+    #             Les 4 exceptions maison du manuel (exercice 5) :
+    #               StackUnderflow, DivisionByZero, UnknownOpcode, UndefinedVariable
+    #             ⚠️ test_division_par_zero attend ZeroDivisionError : ton
+    #             DivisionByZero doit en HÉRITER, sinon tu casses un test vert.
 
     def run(self):
         while self.ip < len(self.program):
             # TODO (E6) : si le mode trace est actif, afficher ici l'état
-            #             (ip, instruction, pile) AVANT de décoder
+            #             AVANT de décoder. Format du manuel :
+            #               f'0x{self.ip:02x} {instr} {self.stack}'
+            #             (le trace= arrive en argument de __init__)
             instr = self.program[self.ip]    # FETCH : aller chercher
             op = instr[0]                    # DECODE : quel opcode ?
             self.ip += 1                     # on avance le doigt
@@ -70,7 +76,8 @@ class VM:
                 a = self.stack.pop()
                 self.stack.append(b)
                 self.stack.append(a)
-            # TODO (E4) : POP, STORE, LOAD (le dict self.vars), PRINT
+            # TODO (E4) : POP manque encore ici (STORE/LOAD sont faits,
+            #             PRINT est faux : (PRINT,) n'a pas d'argument)
             elif op == STORE:
                 a = self.stack.pop()
                 self.vars[instr[1]] = a
@@ -98,7 +105,12 @@ def run(prog):
 
 def printed(prog):
     """Exécute prog et renvoie la liste des valeurs affichées par PRINT."""
-    raise NotImplementedError  # TODO
+    # TODO(human) : finir E4.
+    #   1) la branche PRINT de VM.run() : elle dépile le sommet (cours, tableau
+    #      des opcodes) — et elle doit GARDER ce qu'elle affiche quelque part.
+    #   2) le "quelque part" : le TODO (E4) du __init__ t'attend encore.
+    #   3) ici : exécuter prog, puis renvoyer cette liste.
+    raise NotImplementedError
 
 
 if __name__ == "__main__":

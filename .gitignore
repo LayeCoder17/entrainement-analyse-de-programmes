@@ -1,3 +1,7 @@
 .venv/
 __pycache__/
 *.pyc
+.idea/
+.pytest_cache/
+# Notes de séance personnelles, non publiées
+fondations/SEANCE.md
