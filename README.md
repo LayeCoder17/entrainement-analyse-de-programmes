@@ -1,40 +1,53 @@
 # Entraînement — analyse de programmes
 
-Programme personnel sur 18 mois, trois heures par jour. Le but est de comprendre comment un programme s'exécute, puis comment on l'analyse sans l'exécuter, jusqu'à construire un **analyseur de teinte** : un outil qui suit les données dangereuses (une saisie utilisateur, par exemple) jusqu'aux endroits où elles peuvent faire du mal (`eval`, une requête SQL…).
+C'est mon programme d'entraînement personnel, sur dix-huit mois, que je mène en
+parallèle de mon master. Je veux d'abord comprendre comment un programme s'exécute, puis
+comment on l'analyse sans l'exécuter. L'objectif final est d'écrire un analyseur
+de teinte, c'est-à-dire un outil qui suit une donnée dangereuse, comme une
+saisie utilisateur, jusqu'aux endroits où elle peut faire du mal, comme un
+`eval` ou une requête SQL.
 
-Ce travail prolonge ma [plateforme DevSecOps](https://github.com/LayeCoder17). Son moteur détecte 95,6 % des failles de l'OWASP Benchmark, mais donne trop de fausses alertes sur les injections, parce que les outils gratuits qu'elle utilise ne suivent pas les données d'une fonction à l'autre. Comprendre l'analyse de teinte de l'intérieur, c'est la première étape pour réduire ces fausses alertes.
+Ce travail prolonge ma plateforme DevSecOps. Son moteur détecte 95,6 % des
+failles de l'OWASP Benchmark, mais il donne trop de fausses alertes sur les
+injections, parce que les outils gratuits qu'il utilise ne suivent pas les
+données d'une fonction à l'autre. Comprendre l'analyse de teinte de l'intérieur
+est la première étape pour réduire ces fausses alertes.
 
 Tout est écrit en Python pur, sans bibliothèque d'analyse.
 
 ## Organisation
 
-| Dossier | Contenu |
-|---|---|
-| `cap/` | Le programme : la feuille de route sur trois mois et le manuel, semaine par semaine (`main.pdf`, source LaTeX). |
-| `fondations/` | Pilier 1 : une machine virtuelle à pile (`vm.py`), puis un compilateur pour un petit langage. |
-| `analyse-de-programmes/` | Pilier 2 : l'analyseur de teinte (`teinte.py`), construit sur l'arbre syntaxique de Python (`ast`). |
+Le dossier `cap` contient le programme lui-même : la feuille de route sur trois
+mois et le manuel, semaine par semaine, en PDF avec sa source LaTeX.
 
-## La règle : une semaine est finie quand son test est vert
+Le dossier `fondations` contient une machine virtuelle à pile, dans `vm.py`.
+Elle sera suivie d'un compilateur pour un petit langage.
 
-Chaque semaine a un fichier de tests écrit **avant** le code. Il sert de correcteur : tant qu'il n'est pas entièrement vert, la semaine n'est pas finie.
+Le dossier `analyse-de-programmes` contient l'analyseur de teinte, dans
+`teinte.py`, construit sur l'arbre syntaxique de Python.
+
+## Méthode
+
+Chaque semaine a un fichier de tests, écrit avant le code. Ces tests servent de
+correcteur : une semaine n'est finie que lorsque tous ses tests passent. Les
+tests des semaines suivantes sont déjà dans le dépôt et échouent tant que le
+code correspondant n'existe pas. C'est voulu.
+
+Pour lancer les tests de la première semaine :
 
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-
 cd fondations
 ../.venv/bin/python -m pytest tests/test_semaine1.py
 ```
 
 ## Avancement
 
-Mesuré avec les tests, pas estimé.
+La première semaine est terminée. La machine virtuelle sait calculer, ranger et
+relire des variables, et afficher des résultats. Ses six tests passent.
 
-| Semaine | Objectif | État |
-|---|---|---|
-| 1 | Calculette à pile : opcodes, variables, affichage | 5 tests sur 6 |
-| 2 | Sauts et boucles (`JMP`, `JZ`), détection des boucles infinies | à faire |
-| 3 | Appels de fonctions, pile d'appels | à faire |
-| 4 | Compilateur : du texte au bytecode | à faire |
-| 5 → 9 | Analyse statique : arbre syntaxique, graphe de flot de contrôle, point fixe, analyse entre fonctions, assainisseurs | à faire |
-
-Les tests des semaines suivantes sont déjà dans le dépôt : ils échouent tant que le code correspondant n'existe pas. C'est normal, c'est la méthode.
+La suite du premier mois ajoute les sauts et les boucles, puis les appels de
+fonctions, puis un compilateur qui transforme du texte en instructions pour la
+machine. Le deuxième mois passe à l'analyse statique : l'arbre syntaxique, le
+graphe de flot de contrôle, l'analyse par point fixe, l'analyse entre fonctions
+et la reconnaissance des fonctions qui nettoient les données.
